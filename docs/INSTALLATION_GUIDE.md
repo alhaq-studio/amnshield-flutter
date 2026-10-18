@@ -336,7 +336,7 @@ To update manually:
 
 **Solutions:**
 1. Check Task Manager → Processes tab
-   - If "AmnShield_flutter.exe" is running, end it
+   - If "AmniShield_flutter.exe" is running, end it
    - Try launching again
 2. Reinstall the application
 3. Check Windows Event Viewer for error logs
@@ -382,7 +382,7 @@ To update manually:
    - Visit `http://localhost:47147/status`
    - Should show JSON response
 3. Check Windows Firewall:
-   - Allow `AmnShield_flutter.exe` for local connections
+   - Allow `AmniShield_flutter.exe` for local connections
 4. Restart both app and browser
 
 ---

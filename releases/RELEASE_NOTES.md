@@ -90,7 +90,7 @@ sha256sum AmniShield-Setup-v0.1.0.exe
 #### Using Portable:
 1. Download `AmniShield-Portable-v0.1.0.zip`
 2. Extract to any folder (e.g., `C:\AmniShield\`)
-3. Right-click `AmnShield_flutter.exe` → "Run as administrator"
+3. Right-click `AmniShield_flutter.exe` → "Run as administrator"
 4. Create guardian password
 5. App runs without installation
 

@@ -38,7 +38,7 @@ lib/
 
 1. **Install Dependencies**
 ```powershell
-cd c:\Users\habib\PROJECTS\AmniShield\AmnShield_flutter
+cd c:\Users\habib\PROJECTS\AmniShield\AmniShield_flutter
 flutter pub get
 ```
 
@@ -217,7 +217,7 @@ flutter build windows
 flutter build windows --release
 
 # Executable location:
-# build/windows/runner/Release/amnshield_flutter.exe
+# build/windows/runner/Release/amnishield_flutter.exe
 ```
 
 ## Next Steps
