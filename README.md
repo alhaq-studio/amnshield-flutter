@@ -2,7 +2,7 @@
 
 A modern Flutter desktop application for Windows that unifies desktop process monitoring, blocking, and configuration settings into a single, fast, and maintainable cross-platform solution.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 lib/
@@ -27,7 +27,7 @@ lib/
 └── utils/                    # Helper functions
 ```
 
-## 🔧 Setup Instructions
+## Setup Instructions
 
 ### Prerequisites
 - Flutter SDK 3.5.0+
@@ -38,7 +38,7 @@ lib/
 
 1. **Install Dependencies**
 ```powershell
-cd c:\Users\habib\PROJECTS\AmnShield\AmnShield_flutter
+cd c:\Users\habib\PROJECTS\AmniShield\AmnShield_flutter
 flutter pub get
 ```
 
@@ -57,7 +57,7 @@ flutter run -d windows
 flutter build windows --release
 ```
 
-## 🎯 Key Features
+## Key Features
 
 ### Security
 - **Encrypted Password Storage**: Uses `flutter_secure_storage` with SHA-256 hashing
@@ -85,9 +85,9 @@ flutter build windows --release
 - **Todo List**: Track tasks
 - **Notes**: Quick memo taking
 
-## 🔨 Development Roadmap
+## Development Roadmap
 
-### Phase 1: Core Functionality ✅
+### Phase 1: Core Functionality [COMPLETED]
 - [x] Project structure
 - [x] Models and services
 - [x] Basic UI navigation
@@ -121,7 +121,7 @@ flutter build windows --release
 - [ ] Installer creation
 - [ ] App icon and branding
 
-## 📦 Dependencies
+## Dependencies
 
 ### Core
 - `flutter_riverpod`: State management
@@ -143,7 +143,7 @@ flutter build windows --release
 - `url_launcher`: Open URLs & files
 - `intl`: Date/time formatting
 
-## 🔄 Migration Benefits
+## Migration Benefits
 
 ### Why Flutter vs C# WinForms?
 1. **Modern UI**: Material Design 3, smooth animations
@@ -160,7 +160,7 @@ flutter build windows --release
 4. **Faster Startup**: <1s vs 2-3s
 5. **Native Feel**: OS-native controls and behaviors
 
-## 🛠️ Windows-Specific Features
+## Windows-Specific Features
 
 ### Process Management
 ```dart
@@ -184,14 +184,14 @@ WindowsService.shutdown();
 WindowsService.restart();
 ```
 
-## 🐛 Known Issues & Limitations
+## Known Issues & Limitations
 
 1. **Admin Rights Required**: For registry modifications and some process operations
 2. **Windows Only**: Currently targets Windows 10/11 (can be extended)
 3. **No UWP/Store Apps**: Can only manage Win32 executables
 4. **Manual Refresh**: App list doesn't auto-update (requires manual scan)
 
-## 📝 Development Notes
+## Development Notes
 
 ### Testing Without Admin
 Most features work without admin except:
@@ -220,7 +220,7 @@ flutter build windows --release
 # build/windows/runner/Release/amnshield_flutter.exe
 ```
 
-## 🤝 Next Steps
+## Next Steps
 
 1. **Install dependencies**: `flutter pub get`
 2. **Generate Hive adapters**: `flutter pub run build_runner build`
@@ -229,16 +229,16 @@ flutter build windows --release
 5. **Add system tray integration**
 6. **Test all features thoroughly**
 
-## 📄 License
+## License
 
-Same as original AmnShield projects.
+Same as original AmniShield projects.
 
-## 🔗 Related Projects
+## Related Projects
 
-- **AmnShield Extension**: Browser extension (Chrome/Firefox)
-- **Original C# App**: `AmnShield-Desktop-App`
-- **Original Electron Manager**: `AmnShield-Desktop-Manager`
+- **AmniShield Extension**: Browser extension (Chrome/Firefox)
+- **Original C# App**: `AmniShield-Desktop-App`
+- **Original Electron Manager**: `AmniShield-Desktop-Manager`
 
 ---
 
-**Built with ❤️ using Flutter**
+**Built with Flutter**

@@ -1,10 +1,10 @@
-# AmnShield v0.1.0 - Installation & Setup Guide
+# AmniShield v0.1.0 - Installation & Setup Guide
 
 **Quick Start Guide for Windows Users**
 
 ---
 
-## 🖥️ Desktop Application Installation
+## Desktop Application Installation
 
 ### System Requirements
 - **OS:** Windows 10 version 1809 or later (64-bit)
@@ -15,12 +15,12 @@
 ### Installation Steps
 
 1. **Download the Installer**
-   - Download `AmnShield-Setup-v0.1.0.exe` from:
-     - GitHub Releases: https://github.com/alhaqdigital/AmnShield-releases/releases/tag/v0.1.0
+   - Download `AmniShield-Setup-v0.1.0.exe` from:
+     - GitHub Releases: https://github.com/alhaqdigital/AmniShield-releases/releases/tag/v0.1.0
      - Official Website: www.alhaqdigital.com/downloads
 
 2. **Run the Installer**
-   - Double-click `AmnShield-Setup-v0.1.0.exe`
+   - Double-click `AmniShield-Setup-v0.1.0.exe`
    - Windows will show a UAC (User Account Control) prompt
    - Click **"Yes"** to allow installation with administrator privileges
    - *This is normal and required for proper installation*
@@ -28,13 +28,13 @@
 3. **Installation Wizard**
    - **Welcome Screen:** Click "Next"
    - **License Agreement:** Read and accept (Click "I accept")
-   - **Destination Folder:** Default is `C:\Program Files\AmnShield`
+   - **Destination Folder:** Default is `C:\Program Files\AmniShield`
      - You can change this if needed
    - **Select Components:** All components are required (pre-selected)
    - **Additional Options:**
-     - ☐ Create Desktop Icon (optional)
-     - ☐ Create Quick Launch Icon (optional)
-     - ☑ **Start AmnShield automatically when Windows starts** (RECOMMENDED)
+     - Create Desktop Icon (optional)
+     - Create Quick Launch Icon (optional)
+     - **Start AmniShield automatically when Windows starts** (RECOMMENDED)
    - Click "Install"
 
 4. **Installation Progress**
@@ -47,17 +47,17 @@
      - Configure auto-start (if selected)
 
 5. **Completion**
-   - ☑ Launch AmnShield Desktop Guardian (recommended)
+   - Launch AmniShield Desktop Guardian (recommended)
    - Click "Finish"
 
 ---
 
-## 🔐 First-Time Setup (Guardian Password)
+## First-Time Setup (Guardian Password)
 
-When you launch AmnShield for the first time:
+When you launch AmniShield for the first time:
 
 1. **Welcome Screen**
-   - You'll see a welcome message explaining AmnShield's purpose
+   - You'll see a welcome message explaining AmniShield's purpose
    - Click "Continue to Setup"
 
 2. **Create Guardian Password**
@@ -75,12 +75,12 @@ When you launch AmnShield for the first time:
    - You'll be taken to the main dashboard
    - The app will minimize to system tray (look for icon near clock)
 
-⚠️ **IMPORTANT:** Write down your guardian password somewhere safe!  
+ **IMPORTANT:** Write down your guardian password somewhere safe!  
 Currently, there is no password recovery in v0.1.0 (planned for v0.2).
 
 ---
 
-## 🌐 Browser Extension Installation
+## Browser Extension Installation
 
 ### Chrome / Edge Extension
 
@@ -90,8 +90,8 @@ Currently, there is no password recovery in v0.1.0 (planned for v0.2).
 #### Method 2: Manual Installation (Current)
 
 1. **Download the Extension**
-   - Download `AmnShield-chrome-v0.1.0.zip`
-   - Extract the ZIP file to a permanent location (e.g., `C:\AmnShield Extensions\Chrome\`)
+   - Download `AmniShield-chrome-v0.1.0.zip`
+   - Extract the ZIP file to a permanent location (e.g., `C:\AmniShield Extensions\Chrome\`)
    - **DO NOT delete this folder** - Chrome will use it directly
 
 2. **Enable Developer Mode**
@@ -101,16 +101,16 @@ Currently, there is no password recovery in v0.1.0 (planned for v0.2).
 
 3. **Load the Extension**
    - Click **"Load unpacked"**
-   - Browse to the extracted folder: `AmnShield-chrome-v0.1.0\`
+   - Browse to the extracted folder: `AmniShield-chrome-v0.1.0\`
    - Select the folder and click "Select Folder"
 
 4. **Verify Installation**
    - You should see "Deen Shield" in your extensions list
-   - The AmnShield icon should appear in your browser toolbar
-   - If not visible, click the puzzle icon and pin AmnShield
+   - The AmniShield icon should appear in your browser toolbar
+   - If not visible, click the puzzle icon and pin AmniShield
 
 5. **Grant Permissions**
-   - Click the AmnShield icon
+   - Click the AmniShield icon
    - Review and accept requested permissions:
      - Read and change all your data on websites (for content filtering)
      - Display notifications (for block alerts)
@@ -124,14 +124,14 @@ Currently, there is no password recovery in v0.1.0 (planned for v0.2).
 #### Method 2: Manual Installation (Current)
 
 1. **Download the Extension**
-   - Download `AmnShield-firefox-v0.1.0.zip`
+   - Download `AmniShield-firefox-v0.1.0.zip`
    - **Keep the ZIP file** - Firefox will install from it
 
 2. **Install from File**
    - Open Firefox
    - Navigate to: `about:addons`
-   - Click the gear icon (⚙️) → **"Install Add-on From File..."**
-   - Select `AmnShield-firefox-v0.1.0.zip`
+   - Click the gear icon () → **"Install Add-on From File..."**
+   - Select `AmniShield-firefox-v0.1.0.zip`
    - Click "Open"
 
 3. **Approve Installation**
@@ -141,11 +141,11 @@ Currently, there is no password recovery in v0.1.0 (planned for v0.2).
 
 4. **Verify Installation**
    - You should see "Deen Shield" in your extensions list
-   - The AmnShield icon should appear in your browser toolbar
+   - The AmniShield icon should appear in your browser toolbar
 
 ---
 
-## 🔗 Connecting Extension to Desktop App
+## Connecting Extension to Desktop App
 
 ### Automatic Connection
 
@@ -156,20 +156,20 @@ If both the desktop app and browser extension are installed:
 
 2. **Open Your Browser**
    - The extension will automatically detect the desktop app
-   - You'll see a "✓ Connected to Desktop App" indicator
+   - You'll see a " Connected to Desktop App" indicator
 
 3. **Connection Status**
-   - Click the AmnShield extension icon
+   - Click the AmniShield extension icon
    - Go to Settings
    - Look for "Desktop Connection Status"
-   - Should show: **"Connected ✓"**
+   - Should show: **"Connected "**
 
 ### Troubleshooting Connection Issues
 
 If the connection fails:
 
 1. **Check Desktop App is Running**
-   - Look for AmnShield icon in system tray (near clock)
+   - Look for AmniShield icon in system tray (near clock)
    - If not there, launch from Start Menu
 
 2. **Verify Port is Open**
@@ -188,7 +188,7 @@ If the connection fails:
 
 ---
 
-## ⚙️ Basic Configuration
+## Basic Configuration
 
 ### Desktop App Settings
 
@@ -210,16 +210,16 @@ If the connection fails:
 ### Browser Extension Settings
 
 1. **Access Extension Settings**
-   - Click AmnShield icon in toolbar
+   - Click AmniShield icon in toolbar
    - Click "Settings" (gear icon)
 
 2. **Configure Blocking**
    - **Block Lists:** Enable/disable categories:
-     - Adult Content ☑
-     - Gambling Sites ☑
-     - Interest-Based Finance (Riba) ☑
-     - Alcohol/Drugs ☑
-     - Dating Websites ☑
+     - Adult Content 
+     - Gambling Sites 
+     - Interest-Based Finance (Riba) 
+     - Alcohol/Drugs 
+     - Dating Websites 
    - **Custom Sites:** Add specific URLs to block
 
 3. **Override Password**
@@ -228,7 +228,7 @@ If the connection fails:
 
 ---
 
-## 🎯 Using AmnShield
+## Using AmniShield
 
 ### Browsing with Protection
 
@@ -272,7 +272,7 @@ If the connection fails:
 
 ---
 
-## 🔄 Updating AmnShield
+## Updating AmniShield
 
 ### Desktop App Updates
 
@@ -295,23 +295,23 @@ To update manually:
 
 ---
 
-## 🗑️ Uninstalling AmnShield
+## Uninstalling AmniShield
 
 ### Uninstall Desktop App
 
 1. **Via Start Menu**
-   - Start Menu → AmnShield → Uninstall AmnShield
+   - Start Menu → AmniShield → Uninstall AmniShield
 
 2. **Via Windows Settings**
    - Settings → Apps → Apps & features
-   - Find "AmnShield"
+   - Find "AmniShield"
    - Click → Uninstall
 
 3. **During Uninstallation**
    - Enter guardian password
    - Choose whether to keep settings:
-     - ☐ Remove all settings and data (clean uninstall)
-     - ☑ Keep settings for future reinstall
+     - Remove all settings and data (clean uninstall)
+     - Keep settings for future reinstall
    - Click "Uninstall"
 
 ### Remove Browser Extension
@@ -387,16 +387,16 @@ To update manually:
 
 ---
 
-## 📧 Getting Help
+## Getting Help
 
 ### Resources
-- **GitHub Issues:** https://github.com/alhaqdigital/AmnShield-releases/issues
-- **Discussions:** https://github.com/alhaqdigital/AmnShield-releases/discussions
+- **GitHub Issues:** https://github.com/alhaqdigital/AmniShield-releases/issues
+- **Discussions:** https://github.com/alhaqdigital/AmniShield-releases/discussions
 - **Email Support:** support@alhaqdigital.com
 
 ### Reporting Bugs
 When reporting issues, include:
-- AmnShield version (v0.1.0)
+- AmniShield version (v0.1.0)
 - Windows version (e.g., Windows 11 22H2)
 - Browser and version (e.g., Chrome 120)
 - Steps to reproduce the problem
@@ -404,11 +404,11 @@ When reporting issues, include:
 
 ---
 
-## 🤲 May Allah Protect You
+## May Allah Protect You
 
 **"O you who believe! Enter into Islam completely and do not follow the footsteps of Satan. Indeed, he is to you a clear enemy." (Quran 2:208)**
 
-Thank you for using AmnShield. May it help you maintain your digital purity and strengthen your connection with Allah (SWT).
+Thank you for using AmniShield. May it help you maintain your digital purity and strengthen your connection with Allah (SWT).
 
 **JazakAllahu Khair!**
 

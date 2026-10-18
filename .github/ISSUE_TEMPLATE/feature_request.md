@@ -6,35 +6,35 @@ labels: enhancement
 assignees: ''
 ---
 
-**⚠️ Please check before submitting:**
+** Please check before submitting:**
 - [ ] I've searched existing issues and this hasn't been requested
-- [ ] I've read the [Roadmap](https://github.com/alhaqdigital/AmnShield-releases/blob/main/docs/ROADMAP.md)
-- [ ] This feature aligns with AmnShield's Islamic purpose
+- [ ] I've read the [Roadmap](https://github.com/alhaqdigital/AmniShield-releases/blob/main/docs/ROADMAP.md)
+- [ ] This feature aligns with AmniShield's Islamic purpose
 
 ---
 
-## 💡 Feature Description
+## Feature Description
 *A clear and concise description of the feature you'd like*
 
-## 🤔 Problem It Solves
+## Problem It Solves
 *What problem does this feature solve? Why is it needed?*
 
-## 📝 Proposed Solution
+## Proposed Solution
 *How would you like this feature to work?*
 
-## 🎨 Alternative Solutions
+## Alternative Solutions
 *Have you considered any alternative solutions or features?*
 
-## 🕌 Islamic Benefit
+## Islamic Benefit
 *How does this benefit Muslims or align with Islamic values?*
 
-## 📊 Priority (in your opinion)
+## Priority (in your opinion)
 - [ ] Critical (must have)
 - [ ] High (very important)
 - [ ] Medium (nice to have)
 - [ ] Low (would be cool)
 
-## 📱 Target Version
+## Target Version
 *Which version would you like to see this in?*
 - [ ] v0.2.0 (Q1 2026)
 - [ ] v0.3.0 (Q2 2026)
@@ -42,16 +42,16 @@ assignees: ''
 - [ ] v1.0.0 (Q1 2027)
 - [ ] Future (v2.0+)
 
-## 📸 Mockups/Examples
+## Mockups/Examples
 *If applicable, add mockups or examples from other apps*
 
-## 📄 Additional Context
+## Additional Context
 *Any other information about the feature request*
 
 ---
 
 **Note:** Feature requests are prioritized based on:
-1. Community votes (👍 reactions)
+1. Community votes ( reactions)
 2. Islamic benefit to the Ummah
 3. Technical feasibility
 4. Available funding

@@ -1,4 +1,4 @@
-# 🔢 AmnShield Version Numbering Guide
+# AmniShield Version Numbering Guide
 
 **Format:** `v MAJOR . MINOR . PATCH`
 
@@ -9,7 +9,7 @@ Example: `v0.1.2` means:
 
 ---
 
-## 📊 Semantic Versioning (SemVer)
+## Semantic Versioning (SemVer)
 
 ### PATCH Version (v0.1.X) - Bug Fixes Only
 
@@ -63,7 +63,7 @@ Example: `v0.1.2` means:
 
 ---
 
-## 🎯 Decision Tree
+## Decision Tree
 
 ### Did you fix a bug?
 → Increment PATCH: `v0.1.0` → `v0.1.1`
@@ -76,7 +76,7 @@ Example: `v0.1.2` means:
 
 ---
 
-## 📝 Real-World Examples
+## Real-World Examples
 
 ### Scenario 1: Multiple Bug Fixes
 
@@ -132,20 +132,20 @@ After extensive testing at v0.9.5:
 
 ---
 
-## 🔧 Practical Guidelines
+## Practical Guidelines
 
 ### When to Release v0.1.1, v0.1.2, v0.1.3...
 
 **Release immediately for:**
-- 🐛 Critical bugs (crashes, data loss)
-- 🔒 Security vulnerabilities
-- ⚠️ Admin privileges not working
-- 💥 App won't start
+- Critical bugs (crashes, data loss)
+- Security vulnerabilities
+- Admin privileges not working
+- App won't start
 
 **Batch together for:**
-- 🎨 Minor UI tweaks
-- 📝 Typo fixes
-- 🔧 Small improvements
+- Minor UI tweaks
+- Typo fixes
+- Small improvements
 
 **Example workflow:**
 ```powershell
@@ -164,10 +164,10 @@ After extensive testing at v0.9.5:
 ### When to Release v0.2.0, v0.3.0...
 
 **Increment MINOR for:**
-- ✨ New feature (website blocking)
-- 📊 New dashboard panel
-- 🎯 New filtering mode
-- 🔌 New extension capability
+- New feature (website blocking)
+- New dashboard panel
+- New filtering mode
+- New extension capability
 
 **Reset PATCH to 0:**
 ```powershell
@@ -179,9 +179,9 @@ After extensive testing at v0.9.5:
 
 ---
 
-## 📋 Version History Example
+## Version History Example
 
-Typical progression for AmnShield:
+Typical progression for AmniShield:
 
 ```
 v0.1.0  - Initial release
@@ -199,7 +199,7 @@ v0.5.1  - Fixed parental control bypass
 v0.9.0  - Release candidate (feature complete)
 v0.9.1  - Bug fixes
 v0.9.2  - More bug fixes
-v1.0.0  - STABLE RELEASE! 🎉
+v1.0.0  - STABLE RELEASE! 
 v1.0.1  - Post-release bug fix
 v1.1.0  - Added notification system
 v1.1.1  - Fixed notification spam
@@ -208,7 +208,7 @@ v2.0.0  - Major rewrite with cloud sync
 
 ---
 
-## 🚀 Quick Commands Reference
+## Quick Commands Reference
 
 ### Current Version: v0.1.0
 
@@ -238,23 +238,23 @@ v2.0.0  - Major rewrite with cloud sync
 
 ---
 
-## 📖 Release Notes Template
+## Release Notes Template
 
 ### For PATCH releases (bug fixes):
 
 ```markdown
-# AmnShield v0.1.1 Release Notes
+# AmniShield v0.1.1 Release Notes
 
 **Release Date:** November 10, 2025
 **Type:** Bug Fix Release
 
-## 🐛 Bug Fixes
+## Bug Fixes
 
 - Fixed white screen on startup
 - Fixed admin privileges not working
 - Fixed extension sync issues
 
-## 📋 Installation
+## Installation
 
 Update from v0.1.0 by downloading and installing v0.1.1.
 ```
@@ -262,68 +262,68 @@ Update from v0.1.0 by downloading and installing v0.1.1.
 ### For MINOR releases (features):
 
 ```markdown
-# AmnShield v0.2.0 Release Notes
+# AmniShield v0.2.0 Release Notes
 
 **Release Date:** November 15, 2025
 **Type:** Feature Release
 
-## ✨ New Features
+## New Features
 
 - Website blocking (domain-level filtering)
 - Whitelist management
 - Block statistics
 
-## 🐛 Bug Fixes
+## Bug Fixes
 
 - Fixed admin privileges
 - Fixed UI glitches
 
-## 📋 Installation
+## Installation
 
 Update from v0.1.x by installing v0.2.0.
 ```
 
 ---
 
-## ⚠️ Common Mistakes to Avoid
+## Common Mistakes to Avoid
 
-### ❌ Wrong: Skipping numbers
+### Wrong: Skipping numbers
 ```powershell
 v0.1.0 → v0.1.2  # DON'T skip v0.1.1!
 ```
 
-### ✅ Right: Sequential
+### Right: Sequential
 ```powershell
 v0.1.0 → v0.1.1 → v0.1.2
 ```
 
 ---
 
-### ❌ Wrong: Not resetting PATCH
+### Wrong: Not resetting PATCH
 ```powershell
 v0.1.7 → v0.1.8  # Should be v0.2.0 if adding feature!
 ```
 
-### ✅ Right: Reset to .0
+### Right: Reset to .0
 ```powershell
 v0.1.7 → v0.2.0  # New feature = reset patch
 ```
 
 ---
 
-### ❌ Wrong: Mixing changes
+### Wrong: Mixing changes
 ```powershell
 v0.1.0 → v0.2.1  # Jump from 0.1.0 to 0.2.1
 ```
 
-### ✅ Right: Step by step
+### Right: Step by step
 ```powershell
 v0.1.0 → v0.2.0 → v0.2.1  # Feature first, then bug fix
 ```
 
 ---
 
-## 🎓 Pro Tips
+## Pro Tips
 
 1. **Keep a CHANGELOG.md:**
    ```markdown
@@ -359,7 +359,7 @@ v0.1.0 → v0.2.0 → v0.2.1  # Feature first, then bug fix
 
 ---
 
-## 📊 Version Strategy for AmnShield
+## Version Strategy for AmniShield
 
 ### Phase 1: Experimental (v0.x.x)
 - **Current:** v0.1.0
@@ -381,7 +381,7 @@ v0.1.0 → v0.2.0 → v0.2.1  # Feature first, then bug fix
 
 ---
 
-## 🔍 Check Current Version
+## Check Current Version
 
 ```powershell
 # View all tags
@@ -396,7 +396,7 @@ git describe --tags
 
 ---
 
-## 📞 Quick Help
+## Quick Help
 
 **Bug fix today?**
 ```powershell
@@ -426,4 +426,4 @@ git describe --tags
 **Next Feature:** v0.2.0  
 **Stable Release:** v1.0.0 (future)
 
-**BismAllah - Version wisely! 🕌**
+**BismAllah - Version wisely! **

@@ -1,6 +1,6 @@
-# 🚀 Quick Release Reference
+# Quick Release Reference
 
-## ⚡ One-Command Release (Future Releases)
+## One-Command Release (Future Releases)
 
 ### Bug Fixes (v0.1.1, v0.1.2, v0.1.3...)
 ```powershell
@@ -19,10 +19,10 @@
 
 ---
 
-## 📊 Current Release Status
+## Current Release Status
 
 **Version:** v0.1.0  
-**Status:** 🔄 **GitHub Actions Running**  
+**Status:**  **GitHub Actions Running**  
 **Monitor:** https://github.com/alhaq-studio/AmnShield_flutter/actions  
 **Release:** https://github.com/alhaq-studio/AmnShield_flutter/releases/tag/v0.1.0
 
@@ -30,7 +30,7 @@
 
 ---
 
-## 🔢 Version Numbering
+## Version Numbering
 
 **Format:** `vMAJOR.MINOR.PATCH`
 
@@ -42,26 +42,26 @@
 **Next bug fix:** v0.1.1  
 **Next feature:** v0.2.0
 
-📖 **Full guide:** See `docs/VERSIONING_GUIDE.md`
+ **Full guide:** See `docs/VERSIONING_GUIDE.md`
 
 ---
 
-## 🤖 What Happens Automatically
+## What Happens Automatically
 
 When `release.ps1` runs or you push a tag:
 
-1. ✅ Builds Flutter app with admin manifest
-2. ✅ Creates installer and portable packages
-3. ✅ Packages browser extensions
-4. ✅ Generates SHA256 checksums
-5. ✅ Updates release notes
-6. ✅ Commits files to git
-7. ✅ Creates and pushes version tag
-8. 🤖 **GitHub Actions creates release automatically!**
+1.  Builds Flutter app with admin manifest
+2.  Creates installer and portable packages
+3.  Packages browser extensions
+4.  Generates SHA256 checksums
+5.  Updates release notes
+6.  Commits files to git
+7.  Creates and pushes version tag
+8.  **GitHub Actions creates release automatically!**
 
 ---
 
-## 📦 GitHub Actions Workflow
+## GitHub Actions Workflow
 
 Triggered on: Tag push (`v*.*.*`)
 
@@ -76,7 +76,7 @@ Triggered on: Tag push (`v*.*.*`)
 
 ---
 
-## 📁 Files Created
+## Files Created
 
 - `.github/workflows/release.yml` - Workflow definition
 - `release.ps1` - Automation script
@@ -84,15 +84,15 @@ Triggered on: Tag push (`v*.*.*`)
 
 ---
 
-## 🎯 Next Steps
+## Next Steps
 
 After GitHub Actions completes (1-2 minutes):
 
-1. ✅ Verify release at: https://github.com/alhaq-studio/AmnShield_flutter/releases
-2. ✅ Test download links work
-3. ✅ Share on social media
-4. ✅ Announce in communities
+1.  Verify release at: https://github.com/alhaq-studio/AmnShield_flutter/releases
+2.  Test download links work
+3.  Share on social media
+4.  Announce in communities
 
 ---
 
-**BismAllah - May this serve the Ummah! 🕌**
+**BismAllah - May this serve the Ummah! **

@@ -1,4 +1,4 @@
-# 🎯 Release Decision Guide
+# Release Decision Guide
 
 ## Quick Answer: What version should I use?
 
@@ -21,7 +21,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## 🐛 Fixed Bugs? → Increment PATCH
+## Fixed Bugs? → Increment PATCH
 
 **Current:** v0.1.0  
 **Next:** v0.1.1
@@ -34,7 +34,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## ✨ Added Feature? → Increment MINOR
+## Added Feature? → Increment MINOR
 
 **Current:** v0.1.5  
 **Next:** v0.2.0 *(reset to .0)*
@@ -47,7 +47,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## 💥 Breaking Change? → Increment MAJOR
+## Breaking Change? → Increment MAJOR
 
 **Current:** v0.9.5  
 **Next:** v1.0.0 *(stable release)*
@@ -58,7 +58,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## 📊 Real Examples
+## Real Examples
 
 ### Scenario: You fixed 3 bugs today
 
@@ -95,7 +95,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## 🎯 Simple Rules
+## Simple Rules
 
 1. **Bug fix only?** → Add 1 to last number (0.1.0 → 0.1.1)
 2. **New feature?** → Add 1 to middle number, reset last (0.1.5 → 0.2.0)
@@ -103,7 +103,7 @@ v0.1.X        v0.X.0
 
 ---
 
-## ⚡ Quick Commands
+## Quick Commands
 
 **Current version:** v0.1.0
 
@@ -123,6 +123,6 @@ v0.1.X        v0.X.0
 
 ---
 
-## 📖 More Details
+## More Details
 
 See full guide: `docs/VERSIONING_GUIDE.md`

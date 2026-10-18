@@ -1,16 +1,16 @@
-# 🤖 AmnShield Release Automation Guide
+# AmniShield Release Automation Guide
 
-This guide explains the automated release workflow for AmnShield.
-
----
-
-## 📋 Overview
-
-AmnShield uses **GitHub Actions** to automatically create releases when you push a version tag. No manual GitHub UI interaction needed!
+This guide explains the automated release workflow for AmniShield.
 
 ---
 
-## 🚀 How It Works
+## Overview
+
+AmniShield uses **GitHub Actions** to automatically create releases when you push a version tag. No manual GitHub UI interaction needed!
+
+---
+
+## How It Works
 
 ### Automatic Workflow
 
@@ -21,15 +21,15 @@ AmnShield uses **GitHub Actions** to automatically create releases when you push
 
 ### What Gets Automated
 
-- ✅ Release creation on GitHub
-- ✅ Automatic file attachment (installers, portable, extensions)
-- ✅ Release notes from `releases/RELEASE_NOTES.md`
-- ✅ Pre-release marking (experimental)
-- ✅ Asset checksums included
+- Release creation on GitHub
+- Automatic file attachment (installers, portable, extensions)
+- Release notes from `releases/RELEASE_NOTES.md`
+- Pre-release marking (experimental)
+- Asset checksums included
 
 ---
 
-## 📦 Complete Release Process (Step-by-Step)
+## Complete Release Process (Step-by-Step)
 
 ### Step 1: Build Release Files
 
@@ -58,12 +58,12 @@ Create the release packages:
 ```powershell
 # Create portable ZIP
 Compress-Archive -Path "build\windows\x64\runner\Release\*" `
-                 -DestinationPath "releases\AmnShield-Portable-v0.1.0.zip" `
+                 -DestinationPath "releases\AmniShield-Portable-v0.1.0.zip" `
                  -Force
 
 # Copy installer (already created by build_release.ps1)
-Copy-Item "installer\installer_output\AmnShield-Setup.exe" `
-          "releases\AmnShield-Setup-v0.1.0.exe" `
+Copy-Item "installer\installer_output\AmniShield-Setup.exe" `
+          "releases\AmniShield-Setup-v0.1.0.exe" `
           -Force
 ```
 
@@ -76,17 +76,17 @@ Copy-Item "installer\installer_output\AmnShield-Setup.exe" `
 ```powershell
 # Chrome/Edge/Brave/Opera
 Compress-Archive -Path "AmnShield_extension\*" `
-                 -DestinationPath "releases\AmnShield-Extension-v0.1.0-Chrome.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-v0.1.0-Chrome.zip" `
                  -Force
 
 # Firefox
 Compress-Archive -Path "AmnShield_extension_firefox\*" `
-                 -DestinationPath "releases\AmnShield-Extension-v0.1.0-Firefox.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-v0.1.0-Firefox.zip" `
                  -Force
 
 # All Browsers Bundle
 Compress-Archive -Path "AmnShield_extension\*", "AmnShield_extension_firefox\*" `
-                 -DestinationPath "releases\AmnShield-Extension-v0.1.0-All-Browsers.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-v0.1.0-All-Browsers.zip" `
                  -Force
 ```
 
@@ -131,7 +131,7 @@ git status
 git add releases/
 
 # Commit with descriptive message
-git commit -m "Release: AmnShield v0.1.0 - Experimental Release
+git commit -m "Release: AmniShield v0.1.0 - Experimental Release
 
 Features:
 - Desktop guardian application
@@ -145,8 +145,8 @@ Fixes:
 - Admin privileges not working (manifest embedding)
 
 Files:
-- AmnShield-Setup-v0.1.0.exe (31.98 MB)
-- AmnShield-Portable-v0.1.0.zip (33.59 MB)
+- AmniShield-Setup-v0.1.0.exe (31.98 MB)
+- AmniShield-Portable-v0.1.0.zip (33.59 MB)
 - Browser extensions (Chrome, Firefox, All)
 - SHA256 checksums
 - Release notes"
@@ -161,9 +161,9 @@ git push origin main
 
 ```powershell
 # Create annotated tag
-git tag -a v0.1.0 -m "AmnShield v0.1.0 - Experimental Release
+git tag -a v0.1.0 -m "AmniShield v0.1.0 - Experimental Release
 
-First public release of AmnShield Guardian - Islamic content filtering for Windows.
+First public release of AmniShield Guardian - Islamic content filtering for Windows.
 
 Features:
 - Desktop guardian application with system tray
@@ -179,7 +179,7 @@ Download: https://github.com/alhaq-studio/AmnShield_flutter/releases/tag/v0.1.0"
 git push origin v0.1.0
 ```
 
-**🎉 That's it!** GitHub Actions will automatically:
+** That's it!** GitHub Actions will automatically:
 1. Detect the pushed tag
 2. Create the release
 3. Attach all files from `releases/`
@@ -188,7 +188,7 @@ git push origin v0.1.0
 
 ---
 
-## ⚙️ GitHub Actions Workflow
+## GitHub Actions Workflow
 
 The workflow file is located at: `.github/workflows/release.yml`
 
@@ -207,26 +207,26 @@ on:
 2. **Extracts version** from tag name
 3. **Checks for release notes** in `releases/RELEASE_NOTES.md`
 4. **Creates GitHub Release** with:
-   - Title: "AmnShield v0.1.0 - Experimental Release 🕌"
+   - Title: "AmniShield v0.1.0 - Experimental Release "
    - Body: Content from `releases/RELEASE_NOTES.md`
-   - Pre-release: ✅ Marked as experimental
+   - Pre-release:  Marked as experimental
    - Assets: All files from `releases/` directory
 5. **Publishes release** automatically
 
 ### Required Files
 
 The workflow expects these files in `releases/`:
-- `AmnShield-Setup-v*.exe` (installer)
-- `AmnShield-Portable-v*.zip` (portable version)
-- `AmnShield-Extension-v*-Chrome.zip` (Chrome extension)
-- `AmnShield-Extension-v*-Firefox.zip` (Firefox extension)
-- `AmnShield-Extension-v*-All-Browsers.zip` (bundled extensions)
+- `AmniShield-Setup-v*.exe` (installer)
+- `AmniShield-Portable-v*.zip` (portable version)
+- `AmniShield-Extension-v*-Chrome.zip` (Chrome extension)
+- `AmniShield-Extension-v*-Firefox.zip` (Firefox extension)
+- `AmniShield-Extension-v*-All-Browsers.zip` (bundled extensions)
 - `SHA256SUMS.txt` (checksums)
 - `RELEASE_NOTES.md` (release documentation)
 
 ---
 
-## 🔍 Monitoring the Workflow
+## Monitoring the Workflow
 
 ### View Workflow Status
 
@@ -242,7 +242,7 @@ After workflow completes (usually 1-2 minutes):
 
 ---
 
-## 🛠️ Troubleshooting
+## Troubleshooting
 
 ### Workflow Not Triggering
 
@@ -271,15 +271,15 @@ After workflow completes (usually 1-2 minutes):
 **Solutions:**
 1. Verify files exist in `releases/` directory before pushing tag
 2. Check file naming matches patterns:
-   - `AmnShield-Setup-v*.exe`
-   - `AmnShield-Portable-v*.zip`
+   - `AmniShield-Setup-v*.exe`
+   - `AmniShield-Portable-v*.zip`
    - etc.
 3. Ensure files are committed to git before creating tag
 4. Check workflow logs for file attachment errors
 
 ---
 
-## 📊 Version Numbering
+## Version Numbering
 
 Follow **Semantic Versioning** (SemVer):
 
@@ -306,7 +306,7 @@ v MAJOR . MINOR . PATCH
 
 ---
 
-## 🔄 Complete Automation Script
+## Complete Automation Script
 
 Save this as `release.ps1` for one-command releases:
 
@@ -324,10 +324,10 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 
 $VersionTag = "v$Version"
 
-Write-Host "🚀 Starting release process for $VersionTag..." -ForegroundColor Cyan
+Write-Host " Starting release process for $VersionTag..." -ForegroundColor Cyan
 
 # Step 1: Build
-Write-Host "`n📦 Building release..." -ForegroundColor Yellow
+Write-Host "`n Building release..." -ForegroundColor Yellow
 .\build_release.ps1
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Build failed!"
@@ -335,33 +335,33 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # Step 2: Package portable
-Write-Host "`n📦 Creating portable package..." -ForegroundColor Yellow
+Write-Host "`n Creating portable package..." -ForegroundColor Yellow
 Compress-Archive -Path "build\windows\x64\runner\Release\*" `
-                 -DestinationPath "releases\AmnShield-Portable-$VersionTag.zip" `
+                 -DestinationPath "releases\AmniShield-Portable-$VersionTag.zip" `
                  -Force
 
 # Step 3: Copy installer
-Write-Host "`n📦 Copying installer..." -ForegroundColor Yellow
-Copy-Item "installer\installer_output\AmnShield-Setup.exe" `
-          "releases\AmnShield-Setup-$VersionTag.exe" `
+Write-Host "`n Copying installer..." -ForegroundColor Yellow
+Copy-Item "installer\installer_output\AmniShield-Setup.exe" `
+          "releases\AmniShield-Setup-$VersionTag.exe" `
           -Force
 
 # Step 4: Package extensions
-Write-Host "`n📦 Packaging extensions..." -ForegroundColor Yellow
+Write-Host "`n Packaging extensions..." -ForegroundColor Yellow
 Compress-Archive -Path "AmnShield_extension\*" `
-                 -DestinationPath "releases\AmnShield-Extension-$VersionTag-Chrome.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-$VersionTag-Chrome.zip" `
                  -Force
 
 Compress-Archive -Path "AmnShield_extension_firefox\*" `
-                 -DestinationPath "releases\AmnShield-Extension-$VersionTag-Firefox.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-$VersionTag-Firefox.zip" `
                  -Force
 
 Compress-Archive -Path "AmnShield_extension\*", "AmnShield_extension_firefox\*" `
-                 -DestinationPath "releases\AmnShield-Extension-$VersionTag-All-Browsers.zip" `
+                 -DestinationPath "releases\AmniShield-Extension-$VersionTag-All-Browsers.zip" `
                  -Force
 
 # Step 5: Generate checksums
-Write-Host "`n🔐 Generating checksums..." -ForegroundColor Yellow
+Write-Host "`n Generating checksums..." -ForegroundColor Yellow
 Get-ChildItem "releases\*.exe", "releases\*.zip" | ForEach-Object {
     $hash = Get-FileHash $_.FullName -Algorithm SHA256
     "$($hash.Hash)  $($_.Name)"
@@ -370,19 +370,19 @@ Get-ChildItem "releases\*.exe", "releases\*.zip" | ForEach-Object {
 Add-Content "releases\SHA256SUMS.txt" "`nGenerated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 
 # Step 6: Commit
-Write-Host "`n💾 Committing release files..." -ForegroundColor Yellow
+Write-Host "`n Committing release files..." -ForegroundColor Yellow
 git add releases/
-git commit -m "Release: AmnShield $VersionTag - Experimental Release"
+git commit -m "Release: AmniShield $VersionTag - Experimental Release"
 git push origin main
 
 # Step 7: Create and push tag
-Write-Host "`n🏷️  Creating tag $VersionTag..." -ForegroundColor Yellow
-git tag -a $VersionTag -m "AmnShield $VersionTag - Experimental Release"
+Write-Host "`n  Creating tag $VersionTag..." -ForegroundColor Yellow
+git tag -a $VersionTag -m "AmniShield $VersionTag - Experimental Release"
 git push origin $VersionTag
 
-Write-Host "`n✅ Release process complete!" -ForegroundColor Green
-Write-Host "🎉 GitHub Actions will create the release automatically." -ForegroundColor Green
-Write-Host "📦 View at: https://github.com/alhaq-studio/AmnShield_flutter/releases/tag/$VersionTag" -ForegroundColor Cyan
+Write-Host "`n Release process complete!" -ForegroundColor Green
+Write-Host " GitHub Actions will create the release automatically." -ForegroundColor Green
+Write-Host " View at: https://github.com/alhaq-studio/AmnShield_flutter/releases/tag/$VersionTag" -ForegroundColor Cyan
 Write-Host "`n⏳ Wait 1-2 minutes for workflow to complete..." -ForegroundColor Yellow
 ```
 
@@ -395,7 +395,7 @@ Write-Host "`n⏳ Wait 1-2 minutes for workflow to complete..." -ForegroundColor
 
 ---
 
-## ✅ Quick Reference
+## Quick Reference
 
 ### One-Line Release (After running release.ps1)
 
@@ -411,24 +411,24 @@ git push origin v0.1.0
 .\build_release.ps1
 
 # 2. Package
-Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "releases\AmnShield-Portable-v0.1.0.zip" -Force
+Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "releases\AmniShield-Portable-v0.1.0.zip" -Force
 
 # 3. Checksums
 Get-ChildItem "releases\*.exe", "releases\*.zip" | ForEach-Object { $hash = Get-FileHash $_.FullName -Algorithm SHA256; "$($hash.Hash)  $($_.Name)" } | Out-File "releases\SHA256SUMS.txt" -Encoding utf8
 
 # 4. Commit & Push
 git add releases/
-git commit -m "Release: AmnShield v0.1.0"
+git commit -m "Release: AmniShield v0.1.0"
 git push origin main
 
 # 5. Tag & Push (triggers automation!)
-git tag -a v0.1.0 -m "AmnShield v0.1.0"
+git tag -a v0.1.0 -m "AmniShield v0.1.0"
 git push origin v0.1.0
 ```
 
 ---
 
-## 🎯 Best Practices
+## Best Practices
 
 1. **Always test builds locally** before releasing
 2. **Update RELEASE_NOTES.md** before creating tag
@@ -440,7 +440,7 @@ git push origin v0.1.0
 
 ---
 
-## 📞 Support
+## Support
 
 **Workflow Issues:** Check https://github.com/alhaq-studio/AmnShield_flutter/actions  
 **Release Questions:** Open issue at https://github.com/alhaq-studio/AmnShield_flutter/issues
@@ -448,6 +448,6 @@ git push origin v0.1.0
 ---
 
 **Last Updated:** November 9, 2025  
-**Status:** ✅ Fully Automated
+**Status:**  Fully Automated
 
-**BismAllah - May this automation serve the Ummah efficiently! 🕌**
+**BismAllah - May this automation serve the Ummah efficiently! **
