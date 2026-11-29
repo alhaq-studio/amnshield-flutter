@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/config_syncer.dart';
+import '../services/cloud_sync_service.dart';
 import '../services/extension_enforcer_service.dart';
 import '../services/payment_manager.dart';
 import '../theme/app_theme.dart';
@@ -21,16 +22,20 @@ class SettingsDialog extends StatefulWidget {
 class _SettingsDialogState extends State<SettingsDialog> {
   final _oldPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
+  final _pairingPinController = TextEditingController();
 
   bool _hasPasswordSet = false;
   bool _showBlockOverlay = true;
   bool _extensionEnforced = false;
+  bool _isCloudPaired = false;
   bool _syncRulesEnabled = true;
   bool _syncAppUsageEnabled = true;
   bool _syncWebUsageEnabled = true;
   bool _smartRecommendationsEnabled = true;
   String _message = '';
   Color _messageColor = Colors.green;
+  String _pairingMessage = '';
+  Color _pairingMessageColor = Colors.green;
 
   @override
   void initState() {
@@ -42,6 +47,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void dispose() {
     _oldPasswordController.dispose();
     _newPasswordController.dispose();
+    _pairingPinController.dispose();
     super.dispose();
   }
 
@@ -49,15 +55,48 @@ class _SettingsDialogState extends State<SettingsDialog> {
     final config = await ConfigSyncer.loadLocalConfig();
     final enforced = await ExtensionEnforcerService.isEnforced();
     final hasPassword = await ConfigSyncer.hasPassword();
+    final isPaired = await CloudSyncService.isPaired();
     if (mounted) {
       setState(() {
         _hasPasswordSet = hasPassword;
         _showBlockOverlay = config['show_block_overlay'] ?? true;
         _extensionEnforced = enforced;
+        _isCloudPaired = isPaired;
         _syncRulesEnabled = config['sync_rules_enabled'] ?? true;
         _syncAppUsageEnabled = config['sync_app_usage_enabled'] ?? true;
         _syncWebUsageEnabled = config['sync_web_usage_enabled'] ?? true;
         _smartRecommendationsEnabled = config['smart_recommendations_enabled'] ?? true;
+      });
+    }
+  }
+
+  Future<void> _pairWithWebConsole() async {
+    final pin = _pairingPinController.text.trim();
+    if (pin.length != 6) {
+      setState(() {
+        _pairingMessage = 'Please enter a valid 6-digit PIN.';
+        _pairingMessageColor = Colors.red;
+      });
+      return;
+    }
+
+    setState(() {
+      _pairingMessage = 'Connecting to Web Console...';
+      _pairingMessageColor = Colors.orange;
+    });
+
+    final res = await CloudSyncService.claimPairingPin(pin);
+    if (mounted) {
+      setState(() {
+        if (res['success'] == true) {
+          _isCloudPaired = true;
+          _pairingMessage = 'Linked to Web Console successfully.';
+          _pairingMessageColor = Colors.green;
+          _pairingPinController.clear();
+        } else {
+          _pairingMessage = res['message'] ?? 'Failed to pair.';
+          _pairingMessageColor = Colors.red;
+        }
       });
     }
   }
@@ -254,6 +293,86 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     });
                     await ExtensionEnforcerService.setEnforcement(val);
                   },
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Web Admin Console Pairing
+              Text(
+                'Web Admin Console Pairing',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Link this PC to your Web Admin Dashboard (app.amnishield.com) with a 6-digit PIN to sync focus rules & domain filters.',
+                style: TextStyle(color: Colors.grey, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.devices, color: theme.colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _isCloudPaired ? 'Connected to Web Console' : 'Not Connected',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                          ),
+                          if (_isCloudPaired)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'ONLINE & SYNCING',
+                                style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _pairingPinController,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              decoration: const InputDecoration(
+                                labelText: 'Enter 6-Digit Web PIN',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                                counterText: '',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: _pairWithWebConsole,
+                            icon: const Icon(Icons.link, size: 18),
+                            label: const Text('Pair'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: theme.colorScheme.primary,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_pairingMessage.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(_pairingMessage, style: TextStyle(color: _pairingMessageColor, fontSize: 12, fontWeight: FontWeight.bold)),
+                      ],
+                    ],
+                  ),
                 ),
               ),
 

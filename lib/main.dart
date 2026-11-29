@@ -5,6 +5,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:app_links/app_links.dart';
 import 'services/config_syncer.dart';
 import 'services/license_service.dart';
+import 'services/cloud_sync_service.dart';
 import 'theme/app_theme.dart';
 import 'screens/main_gate_screen.dart';
 import 'services/app_usage_service.dart';
@@ -24,6 +25,7 @@ void main() async {
 
   if (!kIsWeb) {
     await GuardianHttpService.start();
+    CloudSyncService.startSyncLoop();
   }
 
   // Load initial theme configuration
@@ -95,6 +97,12 @@ class _AmnShieldAppState extends State<AmnShieldApp> {
       if (key != null && key.isNotEmpty) {
         final success = await LicenseService.activateLicense(key);
         debugPrint('[DeepLink] One-click activation result: $success');
+      }
+    } else if ((uri.scheme == 'amnshield' || uri.scheme == 'amnishield') && (uri.host == 'pair' || uri.path.contains('pair'))) {
+      final token = uri.queryParameters['token'] ?? uri.queryParameters['pin'] ?? uri.queryParameters['code'];
+      if (token != null && token.isNotEmpty) {
+        final res = await CloudSyncService.claimPairingPin(token);
+        debugPrint('[DeepLink] Pairing result: $res');
       }
     }
   }
