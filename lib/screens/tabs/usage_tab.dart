@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/app_discovery_service.dart';
 import '../../services/app_usage_service.dart';
 import '../../widgets/app_icon_widget.dart';
+import '../../widgets/interactive_screentime_donut.dart';
 
 class UsageTabWidget extends StatefulWidget {
   final bool isUsageTrackerEnabled;
@@ -20,6 +21,7 @@ class UsageTabWidget extends StatefulWidget {
 class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   String _searchFilter = '';
+  String? _selectedAppExe;
   late TabController _subTabController;
 
   @override
@@ -241,6 +243,32 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
       totalWebSeconds += w.usedSeconds;
     }
 
+    final totalOverallSeconds = totalAppSeconds + totalWebSeconds;
+    final donutSlices = <DonutSliceData>[];
+    const colors = [
+      Color(0xFF38BDF8),
+      Color(0xFFFF7675),
+      Color(0xFF34D399),
+      Color(0xFFFBBF24),
+      Color(0xFFC084FC),
+      Color(0xFF818CF8),
+    ];
+
+    final sortedApps = List.of(usageList)..sort((a, b) => b.usedSeconds.compareTo(a.usedSeconds));
+    final topApps = sortedApps.where((a) => a.usedSeconds > 0).take(4).toList();
+    for (int i = 0; i < topApps.length; i++) {
+      final app = topApps[i];
+      if (totalOverallSeconds > 0) {
+        donutSlices.add(DonutSliceData(
+          id: app.executable,
+          label: app.executable.replaceAll('.exe', ''),
+          seconds: app.usedSeconds,
+          ratio: (app.usedSeconds / totalOverallSeconds).clamp(0.01, 1.0),
+          color: colors[i % colors.length],
+        ));
+      }
+    }
+
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -308,6 +336,26 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Interactive ScreenTime Donut Analytics Card
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 20.0),
+                        child: Center(
+                          child: InteractiveScreenTimeDonut(
+                            totalTimeFormatted: _formatSeconds(totalOverallSeconds),
+                            totalSeconds: totalOverallSeconds,
+                            slices: donutSlices,
+                            selectedId: _selectedAppExe,
+                            onSelected: (id) => setState(() => _selectedAppExe = id),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
                     // Daily Usage Overview Stats Row
                     Row(
                       children: [
