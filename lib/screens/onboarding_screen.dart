@@ -125,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       else
                         FilledButton(
                           onPressed: _finishOnboarding,
-                          child: const Text('Finish & Start AmnShield'),
+                          child: const Text('Finish & Start AmniShield'),
                         ),
                     ],
                   ),
@@ -160,7 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Icon(Icons.shield, size: 56, color: theme.colorScheme.primary),
         const SizedBox(height: 16),
         Text(
-          'Welcome to AmnShield',
+          'Welcome to AmniShield',
           style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ),
@@ -204,7 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Column(
       children: [
         Text(
-          'Choose How You Want to Use AmnShield',
+          'Choose How You Want to Use AmniShield',
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ),
@@ -252,7 +252,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: ListTile(
             contentPadding: const EdgeInsets.all(16),
             leading: Icon(Icons.cloud_sync_outlined, size: 32, color: theme.colorScheme.primary),
-            title: const Text('Sign In with AmnShield Account', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: const Text('Sign In with AmniShield Account', style: TextStyle(fontWeight: FontWeight.bold)),
             subtitle: const Text('Sync rules, blocklists, and settings across Android, Windows, and Browser Extensions.'),
             trailing: Radio<bool>(
               value: false,
@@ -323,7 +323,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Icon(Icons.workspace_premium, size: 40, color: theme.colorScheme.primary),
         const SizedBox(height: 12),
         Text(
-          'AmnShield Pro & Supporter',
+          'AmniShield Pro & Supporter',
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ),
@@ -345,7 +345,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Included in AmnShield Pro:',
+                'Included in AmniShield Pro:',
                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
               ),
               const SizedBox(height: 8),

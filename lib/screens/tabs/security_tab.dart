@@ -226,7 +226,7 @@ class _SecurityTabWidgetState extends State<SecurityTabWidget> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Add custom process exceptions (e.g. rg.exe, python.exe, my_dev_server.exe) to ensure AmnShield never terminates your trusted applications.',
+              'Add custom process exceptions (e.g. rg.exe, python.exe, my_dev_server.exe) to ensure AmniShield never terminates your trusted applications.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 16),
@@ -291,7 +291,7 @@ class _SecurityTabWidgetState extends State<SecurityTabWidget> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Select the visual theme for your AmnShield desktop experience.',
+              'Select the visual theme for your AmniShield desktop experience.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),

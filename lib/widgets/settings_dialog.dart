@@ -277,7 +277,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Enforces the AmnShield browser extension via Windows Policy in Chrome & Edge to prevent users from removing or disabling it.',
+                'Enforces the AmniShield browser extension via Windows Policy in Chrome & Edge to prevent users from removing or disabling it.',
                 style: TextStyle(color: Colors.grey, fontSize: 13),
               ),
               const SizedBox(height: 12),
@@ -448,7 +448,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Customize the accent color theme of AmnShield Control Panel.',
+                'Customize the accent color theme of AmniShield Control Panel.',
                 style: TextStyle(color: Colors.grey, fontSize: 13),
               ),
               const SizedBox(height: 12),
@@ -477,7 +477,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'AmnShield is 100% free and open-source. Voluntary supporter contributions help fund our AI models and cloud sync infrastructure.',
+                'AmniShield is 100% free and open-source. Voluntary supporter contributions help fund our AI models and cloud sync infrastructure.',
                 style: TextStyle(color: Colors.grey, fontSize: 13),
               ),
               const SizedBox(height: 12),

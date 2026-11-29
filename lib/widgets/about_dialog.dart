@@ -44,7 +44,7 @@ class AboutAmnShieldDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'AmnShield Guardian',
+              'AmniShield Guardian',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 22,
@@ -69,7 +69,7 @@ class AboutAmnShieldDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'AmnShield Guardian is a next-generation distraction blocking and digital focus platform engineered for Windows desktop.',
+              'AmniShield Guardian is a next-generation distraction blocking and digital focus platform engineered for desktop.',
               style: TextStyle(height: 1.4, color: Colors.grey),
             ),
             const SizedBox(height: 20),

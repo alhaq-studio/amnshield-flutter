@@ -124,7 +124,7 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
                     Text(
                       isBannedTab
                           ? 'Select installed applications, running processes, or browse .exe files to block execution.'
-                          : 'Applications added to the Whitelist are trusted and will NEVER be blocked or killed by AmnShield.',
+                          : 'Applications added to the Whitelist are trusted and will NEVER be blocked or killed by AmniShield.',
                       style: const TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                   ],

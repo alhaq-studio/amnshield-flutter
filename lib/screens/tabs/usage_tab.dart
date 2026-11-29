@@ -77,7 +77,7 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'When daily screen time exceeds this limit, AmnShield will automatically block and close the app for the rest of the day.',
+                    'When daily screen time exceeds this limit, AmniShield will automatically block and close the app for the rest of the day.',
                     style: TextStyle(fontSize: 13, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),

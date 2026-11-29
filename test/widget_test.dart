@@ -15,7 +15,7 @@ void main() {
 
     // Verify Onboarding wizard is presented on fresh install
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(find.textContaining('Welcome to AmnShield'), findsOneWidget);
+    expect(find.textContaining('Welcome to AmniShield'), findsOneWidget);
   });
 
   testWidgets('AmnShield launch with completed onboarding opens Control Panel directly', (WidgetTester tester) async {
@@ -28,7 +28,7 @@ void main() {
 
     // Verify that launch with completed onboarding and no password opens ControlPanel
     expect(find.byType(ControlPanelScreen), findsOneWidget);
-    expect(find.text('AmnShield Control Panel'), findsOneWidget);
+    expect(find.text('AmniShield Control Panel'), findsOneWidget);
   });
 
   testWidgets('AmnShield launch with passcode set requires authentication', (WidgetTester tester) async {
@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify that passcode gate is displayed
-    expect(find.text('AMNSHIELD GUARDIAN'), findsOneWidget);
+    expect(find.text('AMNISHIELD GUARDIAN'), findsOneWidget);
     expect(find.text('Enter passcode to unlock settings'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
   });

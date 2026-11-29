@@ -41,7 +41,7 @@ void main() async {
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
       titleBarStyle: TitleBarStyle.hidden,
-      title: 'AmnShield | Desktop Guardian',
+      title: 'AmniShield | Desktop Guardian',
     );
 
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -92,7 +92,7 @@ class _AmnShieldAppState extends State<AmnShieldApp> {
   }
 
   void _processDeepLink(Uri uri) async {
-    if (uri.scheme == 'amnshield' && uri.host == 'activate') {
+    if ((uri.scheme == 'amnshield' || uri.scheme == 'amnishield') && uri.host == 'activate') {
       final key = uri.queryParameters['key'];
       if (key != null && key.isNotEmpty) {
         final success = await LicenseService.activateLicense(key);
@@ -113,7 +113,7 @@ class _AmnShieldAppState extends State<AmnShieldApp> {
       valueListenable: themeNotifier,
       builder: (context, currentTheme, _) {
         return MaterialApp(
-          title: 'AmnShield Guardian',
+          title: 'AmniShield Guardian',
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(currentTheme),
           home: const MainGateScreen(),

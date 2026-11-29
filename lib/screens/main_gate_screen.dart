@@ -112,7 +112,7 @@ class _MainGateScreenState extends State<MainGateScreen> {
                           padding: const EdgeInsets.only(left: 16),
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'AmnShield Guardian',
+                            'AmniShield Guardian',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -160,7 +160,7 @@ class _MainGateScreenState extends State<MainGateScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'AMNSHIELD GUARDIAN',
+                'AMNISHIELD GUARDIAN',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,

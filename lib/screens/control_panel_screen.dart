@@ -285,7 +285,7 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'AmnShield Control Panel',
+                    'AmniShield Control Panel',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -402,7 +402,7 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
               ),
               child: const Icon(Icons.shield, size: 36, color: Colors.white),
             ),
-            accountName: const Text('AmnShield Guardian', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            accountName: const Text('AmniShield Guardian', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             accountEmail: Text(_isBlockerActive ? '● Shield Active' : '○ Shield Paused', style: const TextStyle(fontSize: 12)),
           ),
           ListTile(
@@ -452,7 +452,7 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('About AmnShield'),
+            title: const Text('About AmniShield'),
             onTap: () {
               Navigator.of(context).pop();
               AboutAmnShieldDialog.show(context);

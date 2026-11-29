@@ -173,7 +173,7 @@ class _BlockOverlayDialogState extends State<BlockOverlayDialog> with SingleTick
 
             // Subtitle
             Text(
-              '${widget.blockedItemName} is blocked by AmnShield Guardian',
+              '${widget.blockedItemName} is blocked by AmniShield Guardian',
               style: TextStyle(
                 fontSize: 14,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
