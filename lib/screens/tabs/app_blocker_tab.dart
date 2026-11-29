@@ -50,7 +50,7 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
 
   Future<void> _pickExeFile() async {
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final PlatformFile? file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['exe'],
         dialogTitle: _selectedViewIndex == 0
@@ -58,8 +58,8 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
             : 'Select Application Executable (.exe) to Allow/Whitelist',
       );
 
-      if (result != null && result.files.single.name.isNotEmpty) {
-        String exeName = result.files.single.name.toLowerCase();
+      if (file != null && file.name.isNotEmpty) {
+        String exeName = file.name.toLowerCase();
         if (_selectedViewIndex == 0) {
           widget.onAddApp(exeName);
         } else {

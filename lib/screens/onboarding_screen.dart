@@ -157,7 +157,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildWelcomeStep(ThemeData theme) {
     return Column(
       children: [
-        const Text('🛡️', style: TextStyle(fontSize: 56)),
+        Icon(Icons.shield, size: 56, color: theme.colorScheme.primary),
         const SizedBox(height: 16),
         Text(
           'Welcome to AmnShield',
@@ -180,12 +180,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text('✨ Key Principles:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('• 100% Free & Open Source (No Forced Paywalls)'),
-              Text('• Privacy-First: All filtering runs locally on your device'),
-              Text('• Customizable Rules & Cross-Platform Sync'),
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.verified_user_outlined, size: 18, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  const Text('Key Principles:', style: TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text('- 100% Free & Open Source (No Forced Paywalls)'),
+              const Text('- Privacy-First: All filtering runs locally on your device'),
+              const Text('- Customizable Rules & Cross-Platform Sync'),
             ],
           ),
         ),
@@ -220,7 +226,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: ListTile(
             contentPadding: const EdgeInsets.all(16),
-            leading: const Text('🔒', style: TextStyle(fontSize: 32)),
+            leading: Icon(Icons.lock_outline, size: 32, color: theme.colorScheme.primary),
             title: const Text('Use Local Mode (No Account Required)', style: TextStyle(fontWeight: FontWeight.bold)),
             subtitle: const Text('Keep everything local on this PC. Zero cloud interaction required.'),
             trailing: Radio<bool>(
@@ -245,7 +251,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: ListTile(
             contentPadding: const EdgeInsets.all(16),
-            leading: const Text('☁️', style: TextStyle(fontSize: 32)),
+            leading: Icon(Icons.cloud_sync_outlined, size: 32, color: theme.colorScheme.primary),
             title: const Text('Sign In with AmnShield Account', style: TextStyle(fontWeight: FontWeight.bold)),
             subtitle: const Text('Sync rules, blocklists, and settings across Android, Windows, and Browser Extensions.'),
             trailing: Radio<bool>(
@@ -281,25 +287,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         CheckboxListTile(
           value: false,
           onChanged: null,
-          title: const Text('👁️ Gaze & Eye-Guarding (Coming Soon)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+          secondary: const Icon(Icons.visibility_outlined, color: Colors.grey),
+          title: const Text('Gaze & Eye-Guarding (Coming Soon)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
           subtitle: const Text('[Under Development] Real-time image & video blurring', style: TextStyle(color: Colors.grey)),
         ),
         CheckboxListTile(
           value: _targetWeb,
           onChanged: (val) => setState(() => _targetWeb = val!),
-          title: const Text('🛡️ Web & Adult Content Filter', style: TextStyle(fontWeight: FontWeight.bold)),
+          secondary: Icon(Icons.public, color: theme.colorScheme.primary),
+          title: const Text('Web & Adult Content Filter', style: TextStyle(fontWeight: FontWeight.bold)),
           subtitle: const Text('Block explicit websites & harmful domain searches'),
         ),
         CheckboxListTile(
           value: _targetReels,
           onChanged: (val) => setState(() => _targetReels = val!),
-          title: const Text('📱 Reels & Short Video Blocker', style: TextStyle(fontWeight: FontWeight.bold)),
+          secondary: Icon(Icons.video_library_outlined, color: theme.colorScheme.primary),
+          title: const Text('Reels & Short Video Blocker', style: TextStyle(fontWeight: FontWeight.bold)),
           subtitle: const Text('Block addictive social video feeds'),
         ),
         CheckboxListTile(
           value: _targetFocus,
           onChanged: (val) => setState(() => _targetFocus = val!),
-          title: const Text('🎯 Focus & App Launch Blocker', style: TextStyle(fontWeight: FontWeight.bold)),
+          secondary: Icon(Icons.track_changes, color: theme.colorScheme.primary),
+          title: const Text('Focus & App Launch Blocker', style: TextStyle(fontWeight: FontWeight.bold)),
           subtitle: const Text('Enforce app usage rules & focus sessions'),
         ),
       ],
@@ -310,7 +320,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildSupportStep(ThemeData theme) {
     return Column(
       children: [
-        const Text('👑', style: TextStyle(fontSize: 40)),
+        Icon(Icons.workspace_premium, size: 40, color: theme.colorScheme.primary),
         const SizedBox(height: 12),
         Text(
           'AmnShield Pro & Supporter',
@@ -335,17 +345,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '✨ Included in AmnShield Pro:',
+                'Included in AmnShield Pro:',
                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
               ),
               const SizedBox(height: 8),
-              const Text('🔄 Cross-Platform Cloud Sync (Android, Windows, Web)'),
+              _buildProFeatureRow(Icons.sync, 'Cross-Platform Cloud Sync (Android, Windows, Web)', theme),
               const SizedBox(height: 4),
-              const Text('🔒 Anti-Uninstall & Extension Removal Protection'),
+              _buildProFeatureRow(Icons.lock_outline, 'Anti-Uninstall & Extension Removal Protection', theme),
               const SizedBox(height: 4),
-              const Text('🔑 Passcode & PIN Settings Protection'),
+              _buildProFeatureRow(Icons.key_outlined, 'Passcode & PIN Settings Protection', theme),
               const SizedBox(height: 4),
-              const Text('💖 Support Open-Source AI Filter Development'),
+              _buildProFeatureRow(Icons.favorite_outline, 'Support Open-Source AI Filter Development', theme),
             ],
           ),
         ),
@@ -394,7 +404,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
                 child: const Column(
                   children: [
-                    Text('ANNUAL PASS ⭐', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    Text('ANNUAL PASS (BEST VALUE)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     SizedBox(height: 2),
                     Text('\$39.99 / yr', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ],
@@ -418,8 +428,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   final payload = LicenseService.verifyLicense(key);
                   setState(() {
                     _keyStatus = (payload != null && !payload.isExpired)
-                        ? '✅ Valid Pro Key! Thank you for your support!'
-                        : '❌ Invalid or Expired License Key.';
+                        ? 'Valid Pro Key. Thank you for your support.'
+                        : 'Invalid or expired license key.';
                   });
                 }
               },
@@ -428,8 +438,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         if (_keyStatus.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(_keyStatus, style: TextStyle(color: _keyStatus.startsWith('✅') ? Colors.green : Colors.red, fontWeight: FontWeight.bold)),
+          Text(
+            _keyStatus,
+            style: TextStyle(
+              color: _keyStatus.startsWith('Valid') ? Colors.green : Colors.red,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
+      ],
+    );
+  }
+
+  Widget _buildProFeatureRow(IconData icon, String label, ThemeData theme) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: theme.colorScheme.primary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label)),
       ],
     );
   }

@@ -74,7 +74,7 @@ class _WindowCaptionControlsState extends State<WindowCaptionControls> {
           ),
         ),
 
-        // Maximize / Restore Button (🗖)
+        // Maximize / Restore Button
         InkWell(
           onTap: _toggleMaximize,
           hoverColor: Colors.white.withValues(alpha: 0.15),
@@ -91,7 +91,7 @@ class _WindowCaptionControlsState extends State<WindowCaptionControls> {
           ),
         ),
 
-        // Close Button (✕)
+        // Close Button
         InkWell(
           onTap: () => windowManager.close(),
           hoverColor: Colors.red.shade700,
