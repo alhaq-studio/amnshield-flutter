@@ -22,6 +22,8 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
   final TextEditingController _searchController = TextEditingController();
   String _searchFilter = '';
   String? _selectedAppExe;
+  UsageTimeframe _selectedTimeframe = UsageTimeframe.daily;
+  DateTimeRange? _customDateRange;
   late TabController _subTabController;
 
   @override
@@ -54,6 +56,48 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
     final mins = (seconds % 3600) ~/ 60;
     if (hours > 0) return '${hours}h ${mins}m';
     return '${mins}m';
+  }
+
+  String _formatDateShort(DateTime d) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${months[d.month - 1]} ${d.day}';
+  }
+
+  String get _timeframeSubtitle {
+    switch (_selectedTimeframe) {
+      case UsageTimeframe.daily:
+        return 'today';
+      case UsageTimeframe.weekly:
+        return 'last 7 days';
+      case UsageTimeframe.monthly:
+        return 'last 30 days';
+      case UsageTimeframe.custom:
+        if (_customDateRange == null) return 'custom range';
+        return '${_formatDateShort(_customDateRange!.start)} - ${_formatDateShort(_customDateRange!.end)}';
+    }
+  }
+
+  Future<void> _pickCustomDateRange() async {
+    final now = DateTime.now();
+    final initialRange = _customDateRange ??
+        DateTimeRange(
+          start: now.subtract(const Duration(days: 6)),
+          end: now,
+        );
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2024, 1, 1),
+      lastDate: now,
+      initialDateRange: initialRange,
+      helpText: 'Select Usage Date Range',
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _customDateRange = picked;
+        _selectedTimeframe = UsageTimeframe.custom;
+        _selectedAppExe = null;
+      });
+    }
   }
 
   Future<void> _showSetLimitDialog(String appExe) async {
@@ -226,8 +270,15 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final usageList = AppUsageService.getAllUsageLimits();
-    final webStats = AppUsageService.getWebUsageStats();
+    final usageList = AppUsageService.getUsageForTimeframe(
+      _selectedTimeframe,
+      customRange: _customDateRange,
+    );
+    final webStats = AppUsageService.getWebUsageForTimeframe(
+      _selectedTimeframe,
+      customRange: _customDateRange,
+    );
+    final periodLabel = _timeframeSubtitle;
 
     int totalAppSeconds = 0;
     int totalWebSeconds = 0;
@@ -336,6 +387,61 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Timeframe Filter Bar (Daily default, Weekly, Monthly, Custom)
+                    Card(
+                      elevation: 1,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [
+                            SegmentedButton<UsageTimeframe>(
+                              showSelectedIcon: false,
+                              segments: const [
+                                ButtonSegment(value: UsageTimeframe.daily, label: Text('Daily')),
+                                ButtonSegment(value: UsageTimeframe.weekly, label: Text('Weekly')),
+                                ButtonSegment(value: UsageTimeframe.monthly, label: Text('Monthly')),
+                                ButtonSegment(value: UsageTimeframe.custom, label: Text('Custom')),
+                              ],
+                              selected: {_selectedTimeframe},
+                              onSelectionChanged: (selection) {
+                                final chosen = selection.first;
+                                if (chosen == UsageTimeframe.custom) {
+                                  _pickCustomDateRange();
+                                } else {
+                                  setState(() {
+                                    _selectedTimeframe = chosen;
+                                    _selectedAppExe = null;
+                                  });
+                                }
+                              },
+                            ),
+                            if (_selectedTimeframe == UsageTimeframe.custom)
+                              OutlinedButton.icon(
+                                onPressed: _pickCustomDateRange,
+                                icon: const Icon(Icons.date_range, size: 16),
+                                label: Text(
+                                  _customDateRange == null
+                                      ? 'Pick Dates'
+                                      : '${_formatDateShort(_customDateRange!.start)} - ${_formatDateShort(_customDateRange!.end)}',
+                                ),
+                              )
+                            else
+                              Text(
+                                'Showing $periodLabel',
+                                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
                     // Interactive ScreenTime Donut Analytics Card
                     Card(
                       elevation: 2,
@@ -364,7 +470,7 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                             context,
                             title: 'App Screen Time',
                             value: _formatSeconds(totalAppSeconds),
-                            subtitle: '${usageList.length} apps tracked today',
+                            subtitle: '${usageList.length} apps tracked ($periodLabel)',
                             icon: Icons.apps,
                             color: Colors.purple.shade700,
                           ),
@@ -375,7 +481,7 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                             context,
                             title: 'Web Browse Time',
                             value: _formatSeconds(totalWebSeconds),
-                            subtitle: '${webStats.length} sites visited',
+                            subtitle: '${webStats.length} sites visited ($periodLabel)',
                             icon: Icons.language,
                             color: Colors.blue.shade700,
                           ),

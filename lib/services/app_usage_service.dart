@@ -2,32 +2,37 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_discovery_service.dart';
 import 'process_blocker_service.dart';
+
+enum UsageTimeframe { daily, weekly, monthly, custom }
 
 class AppUsageLimit {
   final String executable;
   final int limitMinutes;
   final int usedSeconds;
+  final int todayUsedSeconds;
 
   AppUsageLimit({
     required this.executable,
     required this.limitMinutes,
     required this.usedSeconds,
-  });
+    int? todayUsedSeconds,
+  }) : todayUsedSeconds = todayUsedSeconds ?? usedSeconds;
 
   int get remainingSeconds {
     final allowedSecs = limitMinutes * 60;
-    final rem = allowedSecs - usedSeconds;
+    final rem = allowedSecs - todayUsedSeconds;
     return rem > 0 ? rem : 0;
   }
 
-  bool get isExceeded => limitMinutes > 0 && usedSeconds >= (limitMinutes * 60);
+  bool get isExceeded => limitMinutes > 0 && todayUsedSeconds >= (limitMinutes * 60);
 
   double get progress {
     if (limitMinutes <= 0) return 0.0;
-    final ratio = usedSeconds / (limitMinutes * 60);
+    final ratio = todayUsedSeconds / (limitMinutes * 60);
     return ratio > 1.0 ? 1.0 : ratio;
   }
 }
@@ -48,21 +53,53 @@ class AppUsageService {
   static const String _keyAppLimits = 'app_limits_json';
   static const String _keyAppUsage = 'app_usage_json';
   static const String _keyWebUsage = 'web_usage_json';
+  static const String _keyAppUsageHistory = 'app_usage_history_json';
+  static const String _keyWebUsageHistory = 'web_usage_history_json';
   static const String _keyLastResetDate = 'app_usage_last_reset_date';
 
   static Timer? _trackerTimer;
   static bool _isEnabled = true;
   static Map<String, int> _appLimits = {}; // exe -> limit in minutes
-  static Map<String, int> _appUsage = {}; // exe -> used in seconds
-  static Map<String, int> _webUsage = {}; // domain -> used in seconds
+  static Map<String, Map<String, int>> _appUsageHistory = {}; // yyyy-MM-dd -> {exe: seconds}
+  static Map<String, Map<String, int>> _webUsageHistory = {}; // yyyy-MM-dd -> {domain: seconds}
 
   static final ValueNotifier<int> usageUpdateNotifier = ValueNotifier<int>(0);
+
+  static String _dateKey(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static DateTime _dayStart(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+
+  static Map<String, int> _todayAppMap([DateTime? now]) {
+    final key = _dateKey(now ?? DateTime.now());
+    return _appUsageHistory.putIfAbsent(key, () => <String, int>{});
+  }
+
+  static Map<String, int> _todayWebMap([DateTime? now]) {
+    final key = _dateKey(now ?? DateTime.now());
+    return _webUsageHistory.putIfAbsent(key, () => <String, int>{});
+  }
 
   /// Initializes usage tracking loop and loads stored data
   static Future<void> initialize() async {
     await _loadData();
-    _checkDailyReset();
+    await _checkDailyReset();
     startTracking();
+  }
+
+  static Map<String, Map<String, int>> _decodeHistory(String raw) {
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    final result = <String, Map<String, int>>{};
+    decoded.forEach((date, mapVal) {
+      if (mapVal is Map<String, dynamic>) {
+        result[date] = mapVal.map((k, v) => MapEntry(k.toLowerCase(), (v as num).toInt()));
+      }
+    });
+    return result;
   }
 
   static Future<void> _loadData() async {
@@ -70,40 +107,83 @@ class AppUsageService {
       final prefs = await SharedPreferences.getInstance();
 
       final limitsRaw = prefs.getString(_keyAppLimits) ?? '{}';
-      final usageRaw = prefs.getString(_keyAppUsage) ?? '{}';
-      final webRaw = prefs.getString(_keyWebUsage) ?? '{}';
-
       final Map<String, dynamic> limitsMap = jsonDecode(limitsRaw);
-      final Map<String, dynamic> usageMap = jsonDecode(usageRaw);
-      final Map<String, dynamic> webMap = jsonDecode(webRaw);
-
       _appLimits = limitsMap.map((key, value) => MapEntry(key.toLowerCase(), (value as num).toInt()));
-      _appUsage = usageMap.map((key, value) => MapEntry(key.toLowerCase(), (value as num).toInt()));
-      _webUsage = webMap.map((key, value) => MapEntry(key.toLowerCase(), (value as num).toInt()));
+
+      final appHistRaw = prefs.getString(_keyAppUsageHistory);
+      if (appHistRaw != null && appHistRaw.isNotEmpty) {
+        _appUsageHistory = _decodeHistory(appHistRaw);
+      } else {
+        _appUsageHistory = {};
+      }
+
+      final webHistRaw = prefs.getString(_keyWebUsageHistory);
+      if (webHistRaw != null && webHistRaw.isNotEmpty) {
+        _webUsageHistory = _decodeHistory(webHistRaw);
+      } else {
+        _webUsageHistory = {};
+      }
+
+      // Migrate legacy flat daily maps if history lacks today's entry
+      final todayKey = _dateKey(DateTime.now());
+      if (!_appUsageHistory.containsKey(todayKey)) {
+        final usageRaw = prefs.getString(_keyAppUsage) ?? '{}';
+        final Map<String, dynamic> usageMap = jsonDecode(usageRaw);
+        if (usageMap.isNotEmpty) {
+          _appUsageHistory[todayKey] =
+              usageMap.map((key, value) => MapEntry(key.toLowerCase(), (value as num).toInt()));
+        }
+      }
+      if (!_webUsageHistory.containsKey(todayKey)) {
+        final webRaw = prefs.getString(_keyWebUsage) ?? '{}';
+        final Map<String, dynamic> webMap = jsonDecode(webRaw);
+        if (webMap.isNotEmpty) {
+          _webUsageHistory[todayKey] =
+              webMap.map((key, value) => MapEntry(key.toLowerCase(), (value as num).toInt()));
+        }
+      }
+
+      _pruneOldHistory();
     } catch (e) {
       debugPrint('Error loading app usage data: $e');
     }
   }
 
+  static void _pruneOldHistory() {
+    final cutoff = _dayStart(DateTime.now()).subtract(const Duration(days: 365));
+    bool keepDate(String dateStr) {
+      final parsed = DateTime.tryParse(dateStr);
+      if (parsed == null) return false;
+      return !parsed.isBefore(cutoff);
+    }
+
+    _appUsageHistory.removeWhere((k, _) => !keepDate(k));
+    _webUsageHistory.removeWhere((k, _) => !keepDate(k));
+  }
+
   static Future<void> _saveData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final todayKey = _dateKey(DateTime.now());
       await prefs.setString(_keyAppLimits, jsonEncode(_appLimits));
-      await prefs.setString(_keyAppUsage, jsonEncode(_appUsage));
-      await prefs.setString(_keyWebUsage, jsonEncode(_webUsage));
+      await prefs.setString(_keyAppUsageHistory, jsonEncode(_appUsageHistory));
+      await prefs.setString(_keyWebUsageHistory, jsonEncode(_webUsageHistory));
+      await prefs.setString(_keyAppUsage, jsonEncode(_appUsageHistory[todayKey] ?? const {}));
+      await prefs.setString(_keyWebUsage, jsonEncode(_webUsageHistory[todayKey] ?? const {}));
     } catch (e) {
       debugPrint('Error saving app usage data: $e');
     }
   }
 
-  static void _checkDailyReset() async {
+  static Future<void> _checkDailyReset() async {
     final prefs = await SharedPreferences.getInstance();
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final today = _dateKey(DateTime.now());
     final lastReset = prefs.getString(_keyLastResetDate) ?? '';
 
     if (lastReset != today) {
-      _appUsage.clear();
-      _webUsage.clear();
+      _appUsageHistory.putIfAbsent(today, () => <String, int>{});
+      _webUsageHistory.putIfAbsent(today, () => <String, int>{});
+      _pruneOldHistory();
       await prefs.setString(_keyLastResetDate, today);
       await _saveData();
     }
@@ -131,20 +211,22 @@ class AppUsageService {
     if (!_isEnabled) return;
 
     try {
+      await _checkDailyReset();
       final runningApps = await AppDiscoveryService.getRunningApps();
+      final todayApps = _todayAppMap();
       bool changed = false;
 
       for (final app in runningApps) {
         final exe = app.executable.toLowerCase();
-        final currentUsed = _appUsage[exe] ?? 0;
-        _appUsage[exe] = currentUsed + 5; // Increment by 5 seconds
+        final currentUsed = todayApps[exe] ?? 0;
+        todayApps[exe] = currentUsed + 5; // Increment by 5 seconds
         changed = true;
 
-        // Check if usage limit is exceeded
+        // Check if daily usage limit is exceeded
         final limitMin = _appLimits[exe] ?? 0;
         if (limitMin > 0) {
           final allowedSec = limitMin * 60;
-          if (_appUsage[exe]! >= allowedSec) {
+          if (todayApps[exe]! >= allowedSec) {
             // Enforcement: Kill the process immediately
             if (!kIsWeb) {
               if (Platform.isWindows) {
@@ -192,24 +274,97 @@ class AppUsageService {
     usageUpdateNotifier.value++;
   }
 
-  /// Record website usage
-  static Future<void> recordWebUsage(String domain, int seconds) async {
+  /// Record website usage for today (or a specific date)
+  static Future<void> recordWebUsage(String domain, int seconds, {DateTime? date}) async {
     final clean = domain.trim().toLowerCase();
-    _webUsage[clean] = (_webUsage[clean] ?? 0) + seconds;
+    final map = date == null ? _todayWebMap() : _webUsageHistory.putIfAbsent(_dateKey(date), () => <String, int>{});
+    map[clean] = (map[clean] ?? 0) + seconds;
     await _saveData();
     usageUpdateNotifier.value++;
   }
 
-  /// Gets all tracked apps with limits & usage data
-  static List<AppUsageLimit> getAllUsageLimits() {
-    final Set<String> allExes = {..._appLimits.keys, ..._appUsage.keys};
+  /// Record app usage for a specific date (useful for tests & imports)
+  static Future<void> recordAppUsageForDate(String executable, int seconds, DateTime date) async {
+    final exe = executable.trim().toLowerCase();
+    final map = _appUsageHistory.putIfAbsent(_dateKey(date), () => <String, int>{});
+    map[exe] = (map[exe] ?? 0) + seconds;
+    await _saveData();
+    usageUpdateNotifier.value++;
+  }
+
+  @visibleForTesting
+  static Future<void> resetInMemoryStateForTesting() async {
+    _trackerTimer?.cancel();
+    _trackerTimer = null;
+    _appLimits = {};
+    _appUsageHistory = {};
+    _webUsageHistory = {};
+  }
+
+  /// Resolves inclusive start and end calendar dates for a timeframe
+  static ({DateTime start, DateTime end}) resolveDateRange(
+    UsageTimeframe timeframe, {
+    DateTimeRange? customRange,
+    DateTime? now,
+  }) {
+    final today = _dayStart(now ?? DateTime.now());
+    switch (timeframe) {
+      case UsageTimeframe.daily:
+        return (start: today, end: today);
+      case UsageTimeframe.weekly:
+        return (start: today.subtract(const Duration(days: 6)), end: today);
+      case UsageTimeframe.monthly:
+        return (start: today.subtract(const Duration(days: 29)), end: today);
+      case UsageTimeframe.custom:
+        if (customRange == null) return (start: today, end: today);
+        final start = _dayStart(customRange.start);
+        final end = _dayStart(customRange.end);
+        return start.isAfter(end) ? (start: end, end: start) : (start: start, end: end);
+    }
+  }
+
+  static Map<String, int> _aggregateHistory(
+    Map<String, Map<String, int>> history,
+    DateTime start,
+    DateTime end,
+  ) {
+    final aggregated = <String, int>{};
+    final startDay = _dayStart(start);
+    final endDay = _dayStart(end);
+
+    history.forEach((dateStr, entries) {
+      final parsed = DateTime.tryParse(dateStr);
+      if (parsed == null) return;
+      final day = _dayStart(parsed);
+      if (day.isBefore(startDay) || day.isAfter(endDay)) return;
+
+      entries.forEach((key, secs) {
+        aggregated[key] = (aggregated[key] ?? 0) + secs;
+      });
+    });
+
+    return aggregated;
+  }
+
+  /// Gets tracked apps with limits & aggregated usage for a timeframe (defaults to daily)
+  static List<AppUsageLimit> getUsageForTimeframe(
+    UsageTimeframe timeframe, {
+    DateTimeRange? customRange,
+    DateTime? now,
+  }) {
+    final range = resolveDateRange(timeframe, customRange: customRange, now: now);
+    final aggregated = _aggregateHistory(_appUsageHistory, range.start, range.end);
+    final todayApps = _appUsageHistory[_dateKey(now ?? DateTime.now())] ?? const <String, int>{};
+
+    final Set<String> allExes = {..._appLimits.keys, ...aggregated.keys};
     final List<AppUsageLimit> list = [];
 
     for (final exe in allExes) {
       list.add(AppUsageLimit(
         executable: exe,
         limitMinutes: _appLimits[exe] ?? 0,
-        usedSeconds: _appUsage[exe] ?? 0,
+        usedSeconds: aggregated[exe] ?? 0,
+        todayUsedSeconds: todayApps[exe] ?? 0,
       ));
     }
 
@@ -217,14 +372,21 @@ class AppUsageService {
     return list;
   }
 
-  /// Gets website usage statistics sorted by time spent
-  static List<WebUsageStat> getWebUsageStats() {
+  /// Gets website usage statistics for a timeframe (defaults to daily)
+  static List<WebUsageStat> getWebUsageForTimeframe(
+    UsageTimeframe timeframe, {
+    DateTimeRange? customRange,
+    DateTime? now,
+  }) {
+    final range = resolveDateRange(timeframe, customRange: customRange, now: now);
+    final aggregated = _aggregateHistory(_webUsageHistory, range.start, range.end);
+
     final List<WebUsageStat> list = [];
-    _webUsage.forEach((domain, secs) {
+    aggregated.forEach((domain, secs) {
       list.add(WebUsageStat(
         domain: domain,
         usedSeconds: secs,
-        visitCount: (secs / 180).ceil(), // Estimated visits
+        visitCount: (secs / 180).ceil(),
       ));
     });
 
@@ -232,17 +394,27 @@ class AppUsageService {
     return list;
   }
 
-  /// Get top used app executable and used seconds
+  /// Gets all tracked apps with limits & today's usage data
+  static List<AppUsageLimit> getAllUsageLimits() =>
+      getUsageForTimeframe(UsageTimeframe.daily);
+
+  /// Gets today's website usage statistics sorted by time spent
+  static List<WebUsageStat> getWebUsageStats() =>
+      getWebUsageForTimeframe(UsageTimeframe.daily);
+
+  /// Get top used app executable and used seconds (today)
   static MapEntry<String, int>? getTopApp() {
-    if (_appUsage.isEmpty) return null;
-    final sorted = _appUsage.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final todayApps = _appUsageHistory[_dateKey(DateTime.now())] ?? const <String, int>{};
+    if (todayApps.isEmpty) return null;
+    final sorted = todayApps.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     return sorted.first;
   }
 
-  /// Get top visited website domain and used seconds
+  /// Get top visited website domain and used seconds (today)
   static MapEntry<String, int>? getTopWebsite() {
-    if (_webUsage.isEmpty) return null;
-    final sorted = _webUsage.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final todayWeb = _webUsageHistory[_dateKey(DateTime.now())] ?? const <String, int>{};
+    if (todayWeb.isEmpty) return null;
+    final sorted = todayWeb.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     return sorted.first;
   }
 }
