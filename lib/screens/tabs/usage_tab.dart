@@ -1028,7 +1028,12 @@ class _ManageIgnoredDialogState extends State<_ManageIgnoredDialog> {
                         final item = _ignored[idx];
                         return ListTile(
                           dense: true,
-                          leading: const Icon(Icons.shield_outlined, size: 20, color: Colors.green),
+                          leading: AppIconWidget(
+                            executable: item,
+                            displayName: SystemAppsFilter.normalizeName(item),
+                            isWhitelisted: true,
+                            size: 28,
+                          ),
                           title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: const Text(
                             'Excluded from usage tracking & blocker',

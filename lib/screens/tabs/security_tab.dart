@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/config_syncer.dart';
 import '../../services/system_apps_filter.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_icon_widget.dart';
 
 class SecurityTabWidget extends StatefulWidget {
   const SecurityTabWidget({super.key});
@@ -270,7 +271,12 @@ class _SecurityTabWidgetState extends State<SecurityTabWidget> {
                 runSpacing: 8,
                 children: _customWhitelist.map((item) {
                   return Chip(
-                    avatar: const Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                    avatar: AppIconWidget(
+                      executable: item,
+                      displayName: SystemAppsFilter.normalizeName(item),
+                      isWhitelisted: true,
+                      size: 20,
+                    ),
                     label: Text(item, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     onDeleted: () => _removeCustomWhitelistItem(item),
                     deleteIconColor: Colors.red,
