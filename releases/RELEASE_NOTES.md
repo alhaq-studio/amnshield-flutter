@@ -200,7 +200,7 @@ Comprehensive guides available in the repository:
 
 ---
 
-## 🆘 Troubleshooting
+## Troubleshooting
 
 ### Installer Shows SmartScreen Warning
 **Cause:** Executable is not code-signed (costs $200-500/year)  
@@ -252,7 +252,7 @@ Found a bug? Help us improve!
 - **Spread the word:** Tell other Muslims about AmniShield
 - **Test:** Report bugs and suggest improvements
 - **Translate:** Help localize to Arabic, Urdu, Turkish, etc.
-- ⭐ **Star the repo:** Show your support on GitHub
+- **Star the repo:** Show your support on GitHub
 
 **Donations:**
 - GitHub Sponsors: https://github.com/sponsors/alhaqdigital
@@ -287,7 +287,7 @@ See full [Roadmap](docs/ROADMAP.md) for complete timeline through v1.0.
 - Security: security@alhaqdigital.com
 
 **Stay Updated:**
-- ⭐ Star this repo for release notifications
+- Star this repo for release notifications
 - Twitter: [@AmniShield](https://twitter.com/AmniShield) (coming soon)
 - Newsletter: Monthly updates (opt-in)
 

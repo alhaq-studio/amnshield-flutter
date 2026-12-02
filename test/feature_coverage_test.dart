@@ -348,7 +348,14 @@ void main() {
     expect(find.text('v0.1.0 - Desktop Edition'), findsOneWidget);
   });
 
-  test('GuardianHttpService serves /status JSON and CORS preflight on 127.0.0.1:48192', () async {
+  test('GuardianHttpService serves /status JSON and enforces CORS Origin allowlist', () async {
+    expect(GuardianHttpService.isAllowedOrigin(''), isTrue);
+    expect(GuardianHttpService.isAllowedOrigin('chrome-extension://llbdoeiphjhnjlohogddiignodbmlomo'), isTrue);
+    expect(GuardianHttpService.isAllowedOrigin('moz-extension://1234-5678'), isTrue);
+    expect(GuardianHttpService.isAllowedOrigin('http://localhost:3000'), isTrue);
+    expect(GuardianHttpService.isAllowedOrigin('https://app.amnishield.com'), isTrue);
+    expect(GuardianHttpService.isAllowedOrigin('https://evil.example'), isFalse);
+
     SharedPreferences.setMockInitialValues({
       'blocked_domains': <String>['blocked-example.com'],
       'focus_mode_active': true,
@@ -359,33 +366,40 @@ void main() {
     HttpOverrides.global = null;
     addTearDown(() => HttpOverrides.global = prevOverrides);
 
-    await GuardianHttpService.start();
-    final startedByTest = GuardianHttpService.isRunning;
+    const testPort = 48193;
+    await GuardianHttpService.start(port: testPort);
+    expect(GuardianHttpService.isRunning, isTrue);
 
     final client = HttpClient()..findProxy = (_) => 'DIRECT';
     try {
-      // OPTIONS preflight
-      final optReq = await client.open('OPTIONS', '127.0.0.1', 48192, '/status');
+      // Allowed extension origin: OPTIONS preflight
+      final optReq = await client.open('OPTIONS', '127.0.0.1', testPort, '/status');
+      optReq.headers.set('Origin', 'chrome-extension://llbdoeiphjhnjlohogddiignodbmlomo');
       final optRes = await optReq.close();
       expect(optRes.statusCode, HttpStatus.noContent);
-      expect(optRes.headers.value('access-control-allow-origin'), '*');
+      expect(
+        optRes.headers.value('access-control-allow-origin'),
+        'chrome-extension://llbdoeiphjhnjlohogddiignodbmlomo',
+      );
 
-      // GET /status
-      final getReq = await client.get('127.0.0.1', 48192, '/status');
+      // Untrusted origin: rejected with 403 Forbidden
+      final evilReq = await client.open('POST', '127.0.0.1', testPort, '/update-domains');
+      evilReq.headers.set('Origin', 'https://evil.example');
+      final evilRes = await evilReq.close();
+      expect(evilRes.statusCode, HttpStatus.forbidden);
+
+      // Allowed GET /status
+      final getReq = await client.get('127.0.0.1', testPort, '/status');
       final getRes = await getReq.close();
       expect(getRes.statusCode, HttpStatus.ok);
       final body = await getRes.transform(utf8.decoder).join();
       final decoded = jsonDecode(body) as Map<String, dynamic>;
       expect(decoded['status'], 'online');
-      if (startedByTest) {
-        expect(decoded['custom_domains'], contains('blocked-example.com'));
-        expect(decoded['banned_domains'], contains('blocked-example.com'));
-      }
+      expect(decoded['custom_domains'], contains('blocked-example.com'));
+      expect(decoded['banned_domains'], contains('blocked-example.com'));
     } finally {
       client.close();
-      if (startedByTest) {
-        await GuardianHttpService.stop();
-      }
+      await GuardianHttpService.stop();
     }
     expect(GuardianHttpService.isRunning, isFalse);
   });

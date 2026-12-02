@@ -11,18 +11,18 @@ class GuardianHttpService {
 
   static bool get isRunning => _isRunning;
 
-  static Future<void> start() async {
+  static Future<void> start({int port = 48192}) async {
     if (kIsWeb || _isRunning) return;
 
     try {
-      // Bind to 127.0.0.1:48192 using standard non-admin socket binding
+      // Bind to 127.0.0.1:<port> using standard non-admin socket binding
       _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
-        48192,
+        port,
         shared: true,
       );
       _isRunning = true;
-      debugPrint('[GuardianHttpService] HTTP API server listening on http://127.0.0.1:48192/');
+      debugPrint('[GuardianHttpService] HTTP API server listening on http://127.0.0.1:$port/');
 
       _server!.listen((HttpRequest request) async {
         _handleRequest(request);
@@ -42,13 +42,32 @@ class GuardianHttpService {
     _server = null;
   }
 
+  static bool isAllowedOrigin(String origin) {
+    if (origin.isEmpty) return true;
+    final lower = origin.toLowerCase();
+    return lower.startsWith('chrome-extension://') ||
+        lower.startsWith('moz-extension://') ||
+        lower.startsWith('http://localhost') ||
+        lower.startsWith('http://127.0.0.1') ||
+        lower.startsWith('https://app.amnishield.com');
+  }
+
   static Future<void> _handleRequest(HttpRequest request) async {
     final response = request.response;
+    final origin = request.headers.value('origin') ?? '';
 
-    // CORS Headers for browser extensions
-    response.headers.add('Access-Control-Allow-Origin', '*');
+    if (!isAllowedOrigin(origin)) {
+      response.statusCode = HttpStatus.forbidden;
+      await response.close();
+      return;
+    }
+
+    if (origin.isNotEmpty) {
+      response.headers.add('Access-Control-Allow-Origin', origin);
+      response.headers.add('Vary', 'Origin');
+    }
     response.headers.add('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    response.headers.add('Access-Control-Allow-Headers', 'Content-Type');
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (request.method == 'OPTIONS') {
       response.statusCode = HttpStatus.noContent;

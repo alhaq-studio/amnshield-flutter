@@ -1,244 +1,61 @@
 # AmniShield Desktop - Unified Guardian
 
-A modern Flutter desktop application for Windows that unifies desktop process monitoring, blocking, and configuration settings into a single, fast, and maintainable cross-platform solution.
+A cross-platform Flutter desktop application for **Linux**, **Windows**, and **macOS** that unifies application blocking, website domain filtering, screen-time usage tracking, browser extension sync, and optional Supabase cloud pairing.
 
-## Project Structure
+## Architecture Overview
 
-```
+```text
 lib/
-├── main.dart                 # App entry point with Hive & window setup
-├── models/
-│   ├── blocked_app.dart      # App blocking model with scheduling
-│   ├── todo_item.dart        # Todo list items
-│   └── installed_application.dart  # Discovered apps
-├── services/
-│   ├── password_service.dart # Password encryption & verification
-│   ├── guardian_service.dart # Process monitoring & blocking
-│   └── windows_service.dart  # Windows API integration
+├── main.dart                         # App entry, deep links (amnishield://), HTTP & CloudSync init
 ├── screens/
-│   ├── splash_screen.dart    # Initial loading screen
-│   ├── home_screen.dart      # Main app with navigation
-│   ├── dashboard_tab.dart    # Dashboard with status & quick actions
-│   ├── apps_tab.dart         # App management (to be implemented)
-│   ├── browser_tab.dart      # Browser controls (to be implemented)
-│   └── security_tab.dart     # Security settings (to be implemented)
-├── widgets/                  # Reusable UI components
-├── providers/                # Riverpod state management
-└── utils/                    # Helper functions
+│   ├── main_gate_screen.dart         # Onboarding & salted SHA-256 passcode gate
+│   ├── onboarding_screen.dart        # 4-step setup wizard & offline ECDSA key check
+│   ├── control_panel_screen.dart     # Main tabbed desktop shell
+│   └── tabs/
+│       ├── dashboard_tab.dart        # Shield toggle, metrics & focus session presets
+│       ├── app_blocker_tab.dart      # App blocklist & process whitelist
+│       ├── web_filter_tab.dart       # Custom domains, Adult & Social packs, Extension status
+│       ├── usage_tab.dart            # ScreenTime donut, app & web usage, daily limits
+│       └── security_tab.dart         # Passcode, process exceptions, themes
+├── services/
+│   ├── app_discovery_service.dart    # Cross-platform installed & running app discovery
+│   ├── app_icon_service.dart         # Windows executable icon extraction
+│   ├── app_usage_service.dart        # Real-time app/web usage tracking & daily limit enforcement
+│   ├── cloud_sync_service.dart       # Supabase 6-digit PIN pairing & policy sync
+│   ├── config_syncer.dart            # SharedPreferences + salted SHA-256 + config.json sync
+│   ├── extension_enforcer_service.dart # Windows Chrome/Edge managed policy enforcement
+│   ├── guardian_http_service.dart    # Local HTTP API on 127.0.0.1:48192 (Origin allowlisted)
+│   ├── license_service.dart          # Offline NIST P-256 ECDSA license verification
+│   ├── payment_manager.dart          # Stripe Checkout via Supabase Edge Function
+│   └── process_blocker_service.dart  # Process monitor (taskkill / pkill / killall)
+└── widgets/                          # Dialogs, custom donut chart, window controls
+guardian-service/                     # Optional Windows background service (GuardianService.cs)
 ```
 
-## Setup Instructions
+## Setup & Build
 
 ### Prerequisites
-- Flutter SDK 3.5.0+
-- Windows 10/11
-- Visual Studio C++ Build Tools (for native compilation)
+- Flutter SDK `3.47+` / Dart `3.13+`
+- **Linux**: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`
+- **Windows**: Visual Studio C++ Build Tools (and Inno Setup 6 for installer packaging)
 
-### Installation
-
-1. **Install Dependencies**
-```powershell
-cd c:\Users\habib\PROJECTS\AmniShield\AmniShield_flutter
+### Commands
+```bash
 flutter pub get
-```
-
-2. **Generate Hive Adapters**
-```powershell
-flutter pub run build_runner build --delete-conflicting-outputs
-```
-
-3. **Run the Application**
-```powershell
-flutter run -d windows
-```
-
-4. **Build Release**
-```powershell
-flutter build windows --release
+flutter analyze --no-fatal-infos
+flutter test
+flutter build linux --release
 ```
 
 ## Key Features
+- **Application Blocker**: Monitors running processes every 2.5s and terminates blocked apps while protecting system processes and user-configured exceptions.
+- **Website & Category Filtering**: Evaluates custom domains, the built-in Adult blocklist (`assets/blocklists/adult_domains.txt`), and the Social Media pack (`assets/blocklists/social_media_domains.txt`), syncing live with the AmniShield Browser Extension over `http://127.0.0.1:48192`.
+- **Usage Tracker & Daily Limits**: Tracks active application and web usage with an interactive `InteractiveScreenTimeDonut` chart and enforces daily app limits.
+- **Passcode Security**: Salted SHA-256 passcode storage with automatic legacy plaintext migration.
+- **Offline-First Pro Licensing**: NIST P-256 ECDSA (`SHA256withECDSA`) verification works 100% offline.
+- **Optional Cloud Pairing**: 6-digit PIN pairing and `amnishield://pair` deep links with `app.amnishield.com` via Supabase.
 
-### Security
-- **Encrypted Password Storage**: Uses `flutter_secure_storage` with SHA-256 hashing
-- **Default Password**: `deen` (can be changed from Security tab)
-- **Minimum Password Length**: 4 characters
-
-### App Protection
-- **Full Block**: Terminates app immediately when detected
-- **Scheduled Block**: Block only during specific times/days
-  - Always: Block 24/7
-  - Weekdays: Monday-Friday
-  - Weekend: Saturday-Sunday
-  - Custom: e.g., "Mon,Wed,Fri 08:00-17:00"
-
-### System Integration
-- **Process Monitoring**: Checks every 2 seconds
-- **Admin Detection**: Warns if not running with elevated privileges
-- **Registry Management**: Blocks Chrome/Edge extension pages
-- **System Tray**: Minimizes to tray instead of closing
-
-### Dashboard Features
-- **Live Clock**: Current time and date
-- **Status Cards**: Guardian status and protected app count
-- **Quick Search**: Launch web searches
-- **Todo List**: Track tasks
-- **Notes**: Quick memo taking
-
-## Development Roadmap
-
-### Phase 1: Core Functionality [COMPLETED]
-- [x] Project structure
-- [x] Models and services
-- [x] Basic UI navigation
-- [ ] Complete Hive adapter generation
-- [ ] Test basic app flow
-
-### Phase 2: App Management
-- [ ] Full apps tab implementation
-- [ ] Application discovery dialog
-- [ ] Add/remove blocked apps
-- [ ] Schedule editor dialog
-- [ ] App filtering and search
-
-### Phase 3: Browser & Security
-- [ ] Browser tab with URL list
-- [ ] Registry integration for Chrome/Edge
-- [ ] Security tab with password reset
-- [ ] Admin privilege request
-
-### Phase 4: Dashboard Enhancement
-- [ ] Full todo list CRUD
-- [ ] Notes persistence (Hive)
-- [ ] Quick launch tiles
-- [ ] Power controls integration
-- [ ] Search integration with url_launcher
-
-### Phase 5: Polish & Distribution
-- [ ] System tray with context menu
-- [ ] Global hotkey (Alt+Space)
-- [ ] Auto-start on Windows boot
-- [ ] Installer creation
-- [ ] App icon and branding
-
-## Dependencies
-
-### Core
-- `flutter_riverpod`: State management
-- `hive` & `hive_flutter`: Local database
-- `window_manager`: Window controls & hotkeys
-
-### Security
-- `flutter_secure_storage`: Secure password storage
-- `encrypt`: AES encryption
-- `crypto`: Hashing algorithms
-
-### Windows
-- `win32`: Windows API access
-- `ffi`: Native code interop
-
-### Utilities
-- `shared_preferences`: Simple key-value storage
-- `path_provider`: File system paths
-- `url_launcher`: Open URLs & files
-- `intl`: Date/time formatting
-
-## Migration Benefits
-
-### Why Flutter vs C# WinForms?
-1. **Modern UI**: Material Design 3, smooth animations
-2. **Hot Reload**: Instant UI updates during development
-3. **Cross-Platform Ready**: Easy to port to macOS/Linux
-4. **Smaller Binary**: ~25MB vs ~100MB+ with .NET runtime
-5. **Better Performance**: Native rendering, GPU acceleration
-6. **Easier Maintenance**: Simpler codebase, better tooling
-
-### Why Flutter vs Electron?
-1. **Smaller Size**: ~25MB vs ~150MB+ (Chromium overhead)
-2. **Better Performance**: Native widgets vs web rendering
-3. **Lower Memory**: ~50MB vs ~200MB+ RAM usage
-4. **Faster Startup**: <1s vs 2-3s
-5. **Native Feel**: OS-native controls and behaviors
-
-## Windows-Specific Features
-
-### Process Management
-```dart
-WindowsService.killProcess('spotify');
-WindowsService.isProcessRunning('chrome');
-WindowsService.getRunningProcesses();
-```
-
-### Registry Operations
-```dart
-WindowsService.updateBrowserBlocklist(true, [
-  'chrome://extensions',
-  'edge://extensions',
-]);
-```
-
-### Power Controls
-```dart
-WindowsService.lockWorkstation();
-WindowsService.shutdown();
-WindowsService.restart();
-```
-
-## Known Issues & Limitations
-
-1. **Admin Rights Required**: For registry modifications and some process operations
-2. **Windows Only**: Currently targets Windows 10/11 (can be extended)
-3. **No UWP/Store Apps**: Can only manage Win32 executables
-4. **Manual Refresh**: App list doesn't auto-update (requires manual scan)
-
-## Development Notes
-
-### Testing Without Admin
-Most features work without admin except:
-- Browser URL blocking (registry)
-- Some protected process termination
-- System-wide hooks
-
-### Debugging
-```powershell
-# Run with verbose logging
-flutter run -d windows -v
-
-# Check for Windows-specific issues
-flutter doctor -v
-```
-
-### Building
-```powershell
-# Debug build (faster, includes DevTools)
-flutter build windows
-
-# Release build (optimized, smaller)
-flutter build windows --release
-
-# Executable location:
-# build/windows/runner/Release/amnishield_flutter.exe
-```
-
-## Next Steps
-
-1. **Install dependencies**: `flutter pub get`
-2. **Generate Hive adapters**: `flutter pub run build_runner build`
-3. **Run the app**: `flutter run -d windows`
-4. **Implement remaining tabs**: Apps, Browser, Security
-5. **Add system tray integration**
-6. **Test all features thoroughly**
-
-## License
-
-Same as original AmniShield projects.
-
-## Related Projects
-
-- **AmniShield Extension**: Browser extension (Chrome/Firefox)
-- **Original C# App**: `AmniShield-Desktop-App`
-- **Original Electron Manager**: `AmniShield-Desktop-Manager`
-
----
-
-**Built with Flutter**
+## License & Related Projects
+- **AmniShield Android**: Kotlin / Jetpack Compose Android app
+- **AmniShield Extension**: WXT / React Manifest V3 browser extension
+- **Website & Console**: [amnishield.com](https://amnishield.com) | [app.amnishield.com](https://app.amnishield.com)

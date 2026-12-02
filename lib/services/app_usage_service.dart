@@ -62,29 +62,7 @@ class AppUsageService {
   static Future<void> initialize() async {
     await _loadData();
     _checkDailyReset();
-    _seedDefaultDataIfEmpty();
     startTracking();
-  }
-
-  static void _seedDefaultDataIfEmpty() {
-    if (_appUsage.isEmpty) {
-      _appUsage = {
-        'chrome.exe': 6300, // 1h 45m
-        'code.exe': 11400, // 3h 10m
-        'discord.exe': 2520, // 42m
-        'spotify.exe': 1800, // 30m
-        'notepad.exe': 900, // 15m
-      };
-    }
-    if (_webUsage.isEmpty) {
-      _webUsage = {
-        'github.com': 4500, // 1h 15m
-        'google.com': 2700, // 45m
-        'youtube.com': 1800, // 30m
-        'stackoverflow.com': 1200, // 20m
-        'wikipedia.org': 600, // 10m
-      };
-    }
   }
 
   static Future<void> _loadData() async {

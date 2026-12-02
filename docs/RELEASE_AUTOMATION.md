@@ -383,7 +383,7 @@ git push origin $VersionTag
 Write-Host "`n Release process complete!" -ForegroundColor Green
 Write-Host " GitHub Actions will create the release automatically." -ForegroundColor Green
 Write-Host " View at: https://github.com/alhaq-studio/AmniShield_flutter/releases/tag/$VersionTag" -ForegroundColor Cyan
-Write-Host "`n⏳ Wait 1-2 minutes for workflow to complete..." -ForegroundColor Yellow
+Write-Host "`nWait 1-2 minutes for workflow to complete..." -ForegroundColor Yellow
 ```
 
 ### Usage

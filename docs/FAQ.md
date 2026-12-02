@@ -93,10 +93,10 @@ AmniShield is a **privacy-first Islamic content filtering system** for Windows t
 - Windows 11 (all versions)
 
 **Planned:**
-- ⏳ macOS (v0.4, Q3 2026)
-- ⏳ Linux (v0.5, Q4 2026)
-- ⏳ Android (v0.3 beta, v1.0 stable)
-- ⏳ iOS (v0.3 beta, v1.0 stable)
+- macOS (v0.4, Q3 2026)
+- Linux (v0.5, Q4 2026)
+- Android (v0.3 beta, v1.0 stable)
+- iOS (v0.3 beta, v1.0 stable)
 
 ### Which browsers are supported?
 **Currently:**
@@ -438,7 +438,7 @@ The installer is **not yet code signed** (requires expensive certificate ~$200-5
 - **Documentation:** README.md, INSTALLATION_GUIDE.md
 
 ### Where can I follow updates?
-- ⭐ **GitHub:** Star the repo for release notifications
+- **GitHub:** Star the repo for release notifications
 - **Twitter/X:** [@AmniShield](https://twitter.com/AmniShield) (coming soon)
 - **Newsletter:** Monthly updates (opt-in, privacy-respecting)
 - **Discord:** Community server (in development)

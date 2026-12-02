@@ -328,7 +328,7 @@ To update manually:
 
 ---
 
-## 🆘 Troubleshooting
+## Troubleshooting
 
 ### Desktop App Won't Start
 

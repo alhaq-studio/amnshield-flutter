@@ -129,7 +129,7 @@ AmniShield is developed and maintained by **Alhaq Digital Services (ADS)** with 
 - Ethereum: `[Your ETH Address]`
 
 **Non-Financial Support:**
-- ⭐ Star this repository
+- Star this repository
 - Share with other Muslims
 - Report bugs and issues
 - Suggest new features
@@ -160,7 +160,7 @@ AmniShield takes your privacy seriously:
 - TensorFlow Lite ML model for advanced content detection
 - Password recovery via security questions
 - Multi-user support with different restriction levels
-- ⏰ Scheduled filtering (time-based blocking)
+- Scheduled filtering (time-based blocking)
 - Detailed activity reports
 
 ### v0.3.0 (Q2 2026)
