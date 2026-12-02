@@ -146,6 +146,11 @@ class AppUsageService {
       }
 
       _pruneOldHistory();
+      // Remove any previously persisted system utilities or micro-processes
+      _appLimits.removeWhere((k, _) => SystemAppsFilter.isSystemOrUtility(k));
+      for (final dayMap in _appUsageHistory.values) {
+        dayMap.removeWhere((k, _) => SystemAppsFilter.isSystemOrUtility(k));
+      }
     } catch (e) {
       debugPrint('Error loading app usage data: $e');
     }

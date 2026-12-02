@@ -188,6 +188,8 @@ Exec=systemd-run --user /usr/bin/firefox --new-window
       await tester.pumpAndSettle();
 
       expect(find.text('Manage Ignored Apps & Utilities'), findsOneWidget);
+      expect(find.text('Pick Running'), findsOneWidget);
+      expect(find.text('Pick Installed'), findsOneWidget);
 
       // Ignore spotify via dialog
       final dialogInput = find.descendant(
@@ -208,6 +210,68 @@ Exec=systemd-run --user /usr/bin/firefox --new-window
       expect(find.text('firefox'), findsWidgets);
       expect(find.text('spotify'), findsNothing);
       expect(find.text('Ignored (1)'), findsOneWidget);
+    });
+  });
+
+  group('Running process snapshot micro-process filtering (Windows & Linux)', () {
+    test('parseWindowsTasklistCsv excludes Session 0 services and per-user micro-processes', () {
+      const sampleTasklist = '''
+"System Idle Process","0","Services","0","8 K"
+"svchost.exe","812","Services","0","24,000 K"
+"lsass.exe","900","Services","0","18,000 K"
+"RuntimeBroker.exe","4120","Console","1","32,000 K"
+"conhost.exe","4220","Console","1","8,000 K"
+"ServiceHub.Host.CLR.exe","5100","Console","1","45,000 K"
+"crashpad_handler.exe","5200","Console","1","12,000 K"
+"msedgewebview2.exe","5300","Console","1","80,000 K"
+"GoogleUpdate.exe","5400","Console","1","10,000 K"
+"firefox.exe","6100","Console","1","412,000 K"
+"discord.exe","6200","Console","1","280,000 K"
+"obsidian.exe","6300","Console","1","195,000 K"
+''';
+      final items = AppDiscoveryService.parseWindowsTasklistCsv(sampleTasklist);
+      expect(
+        items.map((a) => a.executable).toList(),
+        equals(['discord.exe', 'firefox.exe', 'obsidian.exe']),
+      );
+    });
+
+    test('parseLinuxPsOutput excludes kernel threads, session daemons, and IDE/browser micro-processes', () {
+      const samplePs = '''
+    2 kworker/0:0-events
+    1 systemd
+ 3571 (sd-pam)
+ 3571 at-spi-bus-laun
+ 3571 gvfsd-metadata
+ 3571 xdg-desktop-por
+ 3571 akonadiserver
+ 3571 pipewire
+ 3571 plasmashell
+ 3571 agent
+ 3571 agy
+ 3571 pet
+ 3571 chrome-devtools
+ 3571 chrome_crashpad
+ 3571 msedge_crashpad
+ 3571 MainThread
+36280 npm exec chrome-devtools-mcp
+36540 dart:dartdev_ao
+36711 dart:dart_mcp_s
+38798 cat
+38798 wb[NOTEBOOK]
+ 3571 Web Content
+ 3571 Isolated Web Co
+ 3571 GPU Process
+ 3571 chrome
+ 3571 code
+ 3571 dolphin
+ 3571 firefox
+''';
+      final items = AppDiscoveryService.parseLinuxPsOutput(samplePs);
+      expect(
+        items.map((a) => a.executable).toList(),
+        equals(['chrome', 'code', 'dolphin', 'firefox']),
+      );
     });
   });
 }

@@ -391,6 +391,121 @@ $apps | Group-Object Executable | ForEach-Object {
     return list;
   }
 
+  static String? _cachedLinuxUid;
+
+  static Future<String?> _getLinuxUid() async {
+    if (_cachedLinuxUid != null) return _cachedLinuxUid;
+    try {
+      final res = await Process.run('id', ['-u']);
+      if (res.exitCode == 0) {
+        final uid = (res.stdout as String).trim();
+        if (uid.isNotEmpty && RegExp(r'^\d+$').hasMatch(uid)) {
+          _cachedLinuxUid = uid;
+        }
+      }
+    } catch (_) {}
+    return _cachedLinuxUid;
+  }
+
+  /// Parses Windows `tasklist /FO CSV /NH` output, excluding Session 0 services,
+  /// OS utilities, micro-processes, and optionally user-ignored apps.
+  @visibleForTesting
+  static List<AppItem> parseWindowsTasklistCsv(
+    String stdoutText, {
+    bool includeUserIgnored = false,
+  }) {
+    final Map<String, AppItem> runningMap = {};
+    final lines = const LineSplitter().convert(stdoutText);
+
+    for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+      final parts = line.split('","');
+      if (parts.isEmpty) continue;
+
+      final exe = parts[0].replaceAll('"', '').trim().toLowerCase();
+      if (!exe.endsWith('.exe')) continue;
+
+      if (parts.length >= 4) {
+        final sessionName = parts[2].replaceAll('"', '').trim().toLowerCase();
+        final sessionNum = parts[3].replaceAll('"', '').trim();
+        // Session 0 / Services exclusively contains OS kernel & background services
+        if (sessionNum == '0' || sessionName == 'services') {
+          continue;
+        }
+      }
+
+      final cleanExe = SystemAppsFilter.normalizeName(exe);
+      final isExcluded = includeUserIgnored
+          ? SystemAppsFilter.isSystemOrUtility(exe)
+          : SystemAppsFilter.isProtectedOrIgnored(exe);
+
+      if (!isExcluded && !runningMap.containsKey(exe)) {
+        final displayName = cleanExe.length > 1
+            ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'
+            : cleanExe.toUpperCase();
+        runningMap[exe] = AppItem(name: displayName, executable: exe);
+      }
+    }
+
+    final list = runningMap.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return list;
+  }
+
+  /// Parses Linux/macOS `ps -eo ppid=,comm=` output, excluding kernel threads,
+  /// subprocess helpers, OS daemons, and optionally user-ignored apps.
+  @visibleForTesting
+  static List<AppItem> parseLinuxPsOutput(
+    String stdoutText, {
+    bool includeUserIgnored = false,
+  }) {
+    final Map<String, AppItem> runningMap = {};
+    final lines = const LineSplitter().convert(stdoutText);
+
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+
+      final match = RegExp(r'^(\d+)\s+(.+)$').firstMatch(trimmed);
+      String rawProc = trimmed;
+      if (match != null) {
+        final ppid = int.tryParse(match.group(1)!) ?? -1;
+        if (ppid == 0 || ppid == 2) continue; // Filter kernel threads
+        rawProc = match.group(2)!.trim();
+      }
+
+      // Skip runtime thread/subprocess labels containing brackets, colons, or spaces
+      if (rawProc.startsWith('(') ||
+          rawProc.contains('[') ||
+          rawProc.contains(':')) {
+        continue;
+      }
+
+      final isRawExcluded = includeUserIgnored
+          ? SystemAppsFilter.isSystemOrUtility(rawProc)
+          : SystemAppsFilter.isProtectedOrIgnored(rawProc);
+      if (isRawExcluded) continue;
+
+      final cleanExe = SystemAppsFilter.normalizeName(rawProc);
+      if (cleanExe.isEmpty) continue;
+
+      final isCleanExcluded = includeUserIgnored
+          ? SystemAppsFilter.isSystemOrUtility(cleanExe)
+          : SystemAppsFilter.isProtectedOrIgnored(cleanExe);
+
+      if (!isCleanExcluded && !runningMap.containsKey(cleanExe)) {
+        final displayName = cleanExe.length > 1
+            ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'
+            : cleanExe.toUpperCase();
+        runningMap[cleanExe] = AppItem(name: displayName, executable: cleanExe);
+      }
+    }
+
+    final list = runningMap.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return list;
+  }
+
   /// Discovers currently running non-system desktop processes across platforms.
   static Future<List<AppItem>> getRunningApps({bool includeUserIgnored = false}) async {
     if (!includeUserIgnored) {
@@ -403,74 +518,40 @@ $apps | Group-Object Executable | ForEach-Object {
       ];
     }
 
-    final Map<String, AppItem> runningMap = {};
-
     try {
       if (Platform.isWindows) {
         final result = await Process.run('tasklist', ['/FO', 'CSV', '/NH']);
         if (result.exitCode == 0) {
-          final lines = const LineSplitter().convert(result.stdout as String);
-          for (final line in lines) {
-            if (line.trim().isEmpty) continue;
-            final parts = line.split('","');
-            if (parts.isNotEmpty) {
-              final exe = parts[0].replaceAll('"', '').trim().toLowerCase();
-              final cleanExe = SystemAppsFilter.normalizeName(exe);
-              final isExcluded = includeUserIgnored
-                  ? SystemAppsFilter.isSystemOrUtility(exe)
-                  : SystemAppsFilter.isProtectedOrIgnored(exe);
-
-              if (exe.endsWith('.exe') && !isExcluded) {
-                if (!runningMap.containsKey(exe)) {
-                  final displayName = cleanExe.length > 1
-                      ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'
-                      : cleanExe.toUpperCase();
-                  runningMap[exe] = AppItem(name: displayName, executable: exe);
-                }
-              }
-            }
-          }
+          return parseWindowsTasklistCsv(
+            result.stdout as String,
+            includeUserIgnored: includeUserIgnored,
+          );
         }
-      } else if (Platform.isLinux || Platform.isMacOS) {
+      } else if (Platform.isLinux) {
+        final uid = await _getLinuxUid();
+        final args = uid != null
+            ? ['-u', uid, '-o', 'ppid=,comm=']
+            : ['-eo', 'ppid=,comm='];
+        final result = await Process.run('ps', args);
+        if (result.exitCode == 0) {
+          return parseLinuxPsOutput(
+            result.stdout as String,
+            includeUserIgnored: includeUserIgnored,
+          );
+        }
+      } else if (Platform.isMacOS) {
         final result = await Process.run('ps', ['-eo', 'ppid=,comm=']);
         if (result.exitCode == 0) {
-          final lines = const LineSplitter().convert(result.stdout as String);
-          for (final line in lines) {
-            final trimmed = line.trim();
-            if (trimmed.isEmpty) continue;
-
-            final match = RegExp(r'^(\d+)\s+(.+)$').firstMatch(trimmed);
-            String rawProc = trimmed;
-            if (match != null) {
-              final ppid = int.tryParse(match.group(1)!) ?? -1;
-              if (ppid == 0 || ppid == 2) continue; // Filter kernel threads
-              rawProc = match.group(2)!.trim();
-            }
-
-            final cleanExe = SystemAppsFilter.normalizeName(rawProc);
-            if (cleanExe.isEmpty) continue;
-
-            final isExcluded = includeUserIgnored
-                ? SystemAppsFilter.isSystemOrUtility(cleanExe)
-                : SystemAppsFilter.isProtectedOrIgnored(cleanExe);
-
-            if (!isExcluded) {
-              if (!runningMap.containsKey(cleanExe)) {
-                final displayName = cleanExe.length > 1
-                    ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'
-                    : cleanExe.toUpperCase();
-                runningMap[cleanExe] = AppItem(name: displayName, executable: cleanExe);
-              }
-            }
-          }
+          return parseLinuxPsOutput(
+            result.stdout as String,
+            includeUserIgnored: includeUserIgnored,
+          );
         }
       }
     } catch (e) {
       debugPrint('Error getting running apps: $e');
     }
 
-    final list = runningMap.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return list;
+    return const [];
   }
 }

@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../services/app_discovery_service.dart';
 import '../../services/app_usage_service.dart';
@@ -924,30 +927,120 @@ class _ManageIgnoredDialog extends StatefulWidget {
   State<_ManageIgnoredDialog> createState() => _ManageIgnoredDialogState();
 }
 
-class _ManageIgnoredDialogState extends State<_ManageIgnoredDialog> {
+class _ManageIgnoredDialogState extends State<_ManageIgnoredDialog> with SingleTickerProviderStateMixin {
   final TextEditingController _inputController = TextEditingController();
+  final TextEditingController _pickerSearchController = TextEditingController();
+  late TabController _tabController;
+
   late List<String> _ignored;
+  List<AppItem> _runningApps = [];
+  List<AppItem> _installedApps = [];
+  bool _loadedRunning = false;
+  bool _loadedInstalled = false;
+  bool _loadingRunning = false;
+  bool _loadingInstalled = false;
+  String _pickerFilter = '';
 
   @override
   void initState() {
     super.initState();
     _ignored = List<String>.from(widget.initialIgnored);
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(_onTabChanged);
+    _pickerSearchController.addListener(() {
+      if (mounted) {
+        setState(() {
+          _pickerFilter = _pickerSearchController.text.trim().toLowerCase();
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
     _inputController.dispose();
+    _pickerSearchController.dispose();
     super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) return;
+    if (_tabController.index == 1 && !_loadedRunning && !_loadingRunning) {
+      _loadRunningApps();
+    } else if (_tabController.index == 2 && !_loadedInstalled && !_loadingInstalled) {
+      _loadInstalledApps();
+    }
+  }
+
+  Future<void> _loadRunningApps() async {
+    setState(() => _loadingRunning = true);
+    try {
+      final list = await AppDiscoveryService.getRunningApps(includeUserIgnored: true);
+      if (mounted) {
+        setState(() {
+          _runningApps = list;
+          _loadedRunning = true;
+          _loadingRunning = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingRunning = false);
+    }
+  }
+
+  Future<void> _loadInstalledApps() async {
+    setState(() => _loadingInstalled = true);
+    try {
+      final list = await AppDiscoveryService.getInstalledApps(includeUserIgnored: true);
+      if (mounted) {
+        setState(() {
+          _installedApps = list;
+          _loadedInstalled = true;
+          _loadingInstalled = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingInstalled = false);
+    }
+  }
+
+  bool _isItemIgnored(String executable) {
+    final norm = SystemAppsFilter.normalizeName(executable);
+    return _ignored.any((e) => SystemAppsFilter.normalizeName(e) == norm);
+  }
+
+  Future<void> _ignoreRaw(String raw) async {
+    final clean = raw.trim();
+    if (clean.isEmpty) return;
+    await AppUsageService.ignoreApp(clean, purgeExisting: true);
+    final updated = await AppUsageService.getIgnoredApps();
+    if (mounted) {
+      setState(() => _ignored = updated);
+    }
   }
 
   Future<void> _handleAdd() async {
     final raw = _inputController.text.trim();
     if (raw.isEmpty) return;
-    await AppUsageService.ignoreApp(raw, purgeExisting: true);
+    await _ignoreRaw(raw);
     _inputController.clear();
-    final updated = await AppUsageService.getIgnoredApps();
-    if (mounted) {
-      setState(() => _ignored = updated);
+  }
+
+  Future<void> _handlePickFile() async {
+    try {
+      final isWindows = !kIsWeb && Platform.isWindows;
+      final file = await FilePicker.pickFile(
+        type: isWindows ? FileType.custom : FileType.any,
+        allowedExtensions: isWindows ? ['exe'] : null,
+        dialogTitle: 'Select Application Executable to Ignore',
+      );
+      if (file != null && file.name.isNotEmpty) {
+        await _ignoreRaw(file.name);
+      }
+    } catch (e) {
+      debugPrint('Error picking file to ignore: $e');
     }
   }
 
@@ -959,94 +1052,221 @@ class _ManageIgnoredDialogState extends State<_ManageIgnoredDialog> {
     }
   }
 
+  Widget _buildIgnoredListTab() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'OS system files, utilities, background daemons, and AmniShield processes are automatically hidden. Add or pick apps below to exclude them from Usage Tracking and protect them from blocking.',
+          style: TextStyle(fontSize: 12, color: Colors.grey),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _inputController,
+                decoration: InputDecoration(
+                  hintText: 'e.g. ollama, docker, my_utility',
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.add_circle_outline),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onSubmitted: (_) => _handleAdd(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: _handleAdd,
+              child: const Text('Ignore'),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton.icon(
+              onPressed: _handlePickFile,
+              icon: const Icon(Icons.folder_open, size: 16),
+              label: Text((!kIsWeb && Platform.isWindows) ? 'Browse .exe' : 'Browse'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Ignored Items (${_ignored.length})',
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: _ignored.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No custom ignored apps yet. Switch tabs above to pick from Running or Installed apps.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey, fontSize: 13),
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: _ignored.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, idx) {
+                    final item = _ignored[idx];
+                    return ListTile(
+                      dense: true,
+                      leading: AppIconWidget(
+                        executable: item,
+                        displayName: SystemAppsFilter.normalizeName(item),
+                        isWhitelisted: true,
+                        size: 28,
+                      ),
+                      title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: const Text(
+                        'Excluded from usage tracking & blocker',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                      trailing: TextButton.icon(
+                        icon: const Icon(Icons.restore, size: 16),
+                        label: const Text('Restore'),
+                        onPressed: () => _handleRemove(item),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAppPickerTab({
+    required bool isLoading,
+    required List<AppItem> items,
+    required String emptyMessage,
+    required VoidCallback onRefresh,
+  }) {
+    final filtered = _pickerFilter.isEmpty
+        ? items
+        : items.where((a) {
+            return a.name.toLowerCase().contains(_pickerFilter) ||
+                a.executable.toLowerCase().contains(_pickerFilter);
+          }).toList();
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _pickerSearchController,
+                decoration: InputDecoration(
+                  hintText: 'Search applications...',
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh list',
+              onPressed: onRefresh,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : filtered.isEmpty
+                  ? Center(child: Text(emptyMessage, style: const TextStyle(color: Colors.grey)))
+                  : ListView.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, idx) {
+                        final app = filtered[idx];
+                        final ignored = _isItemIgnored(app.executable);
+                        return ListTile(
+                          dense: true,
+                          leading: AppIconWidget(
+                            executable: app.executable,
+                            displayName: app.name,
+                            path: app.path,
+                            isWhitelisted: ignored,
+                            size: 32,
+                          ),
+                          title: Text(app.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            app.executable,
+                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                          trailing: ignored
+                              ? TextButton.icon(
+                                  icon: const Icon(Icons.restore, size: 16),
+                                  label: const Text('Restore'),
+                                  onPressed: () => _handleRemove(app.executable),
+                                )
+                              : OutlinedButton.icon(
+                                  icon: const Icon(Icons.visibility_off_outlined, size: 15),
+                                  label: const Text('Ignore'),
+                                  onPressed: () => _ignoreRaw(app.executable),
+                                ),
+                        );
+                      },
+                    ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Row(
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.visibility_off_outlined),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Manage Ignored Apps & Utilities',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
+          const Row(
+            children: [
+              Icon(Icons.visibility_off_outlined),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Manage Ignored Apps & Utilities',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TabBar(
+            controller: _tabController,
+            labelColor: Theme.of(context).colorScheme.primary,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Theme.of(context).colorScheme.primary,
+            tabs: [
+              Tab(text: 'Ignored (${_ignored.length})'),
+              Tab(text: _loadedRunning ? 'Pick Running (${_runningApps.length})' : 'Pick Running'),
+              Tab(text: _loadedInstalled ? 'Pick Installed (${_installedApps.length})' : 'Pick Installed'),
+            ],
           ),
         ],
       ),
       content: SizedBox(
-        width: 520,
-        height: 380,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        width: 580,
+        height: 410,
+        child: TabBarView(
+          controller: _tabController,
           children: [
-            const Text(
-              'OS system files, utilities, background daemons, and AmniShield processes are automatically hidden. Add apps or processes below to exclude them from Usage Tracking and protect them from blocking.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+            _buildIgnoredListTab(),
+            _buildAppPickerTab(
+              isLoading: _loadingRunning,
+              items: _runningApps,
+              emptyMessage: 'No active non-system apps found.',
+              onRefresh: _loadRunningApps,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _inputController,
-                    decoration: InputDecoration(
-                      hintText: 'e.g. ollama, docker, my_utility',
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.add_circle_outline),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onSubmitted: (_) => _handleAdd(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _handleAdd,
-                  child: const Text('Ignore'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Ignored Items (${_ignored.length})',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: _ignored.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No custom ignored apps or utilities yet.',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: _ignored.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, idx) {
-                        final item = _ignored[idx];
-                        return ListTile(
-                          dense: true,
-                          leading: AppIconWidget(
-                            executable: item,
-                            displayName: SystemAppsFilter.normalizeName(item),
-                            isWhitelisted: true,
-                            size: 28,
-                          ),
-                          title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: const Text(
-                            'Excluded from usage tracking & blocker',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                          trailing: TextButton.icon(
-                            icon: const Icon(Icons.restore, size: 16),
-                            label: const Text('Restore'),
-                            onPressed: () => _handleRemove(item),
-                          ),
-                        );
-                      },
-                    ),
+            _buildAppPickerTab(
+              isLoading: _loadingInstalled,
+              items: _installedApps,
+              emptyMessage: 'No installed apps found.',
+              onRefresh: _loadInstalledApps,
             ),
           ],
         ),

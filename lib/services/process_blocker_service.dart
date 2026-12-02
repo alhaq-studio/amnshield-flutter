@@ -59,7 +59,7 @@ class ProcessBlockerService {
       final runningProcessNames = <String>{};
 
       if (Platform.isWindows) {
-        // 1. Snapshot active processes on Windows
+        // 1. Snapshot active interactive-session processes on Windows
         final res = await Process.run('tasklist', ['/FO', 'CSV', '/NH']);
         if (res.exitCode == 0) {
           final outputLines = res.stdout.toString().split('\n');
@@ -67,6 +67,11 @@ class ProcessBlockerService {
             if (line.trim().isEmpty) continue;
             final parts = line.split('","');
             if (parts.isNotEmpty) {
+              if (parts.length >= 4) {
+                final sessionName = parts[2].replaceAll('"', '').trim().toLowerCase();
+                final sessionNum = parts[3].replaceAll('"', '').trim();
+                if (sessionNum == '0' || sessionName == 'services') continue;
+              }
               final procName = parts[0].replaceAll('"', '').trim().toLowerCase();
               if (procName.isNotEmpty) {
                 runningProcessNames.add(procName);
@@ -76,7 +81,11 @@ class ProcessBlockerService {
         }
       } else if (Platform.isLinux || Platform.isMacOS) {
         // 1. Snapshot active non-kernel processes on macOS / Linux
-        final res = await Process.run('ps', ['-eo', 'ppid=,comm=']);
+        final args = Platform.isLinux
+            ? ['-u', (await Process.run('id', ['-u'])).stdout.toString().trim(), '-o', 'ppid=,comm=']
+            : ['-eo', 'ppid=,comm='];
+        final finalArgs = (args[0] == '-u' && args[1].isEmpty) ? ['-eo', 'ppid=,comm='] : args;
+        final res = await Process.run('ps', finalArgs);
         if (res.exitCode == 0) {
           final outputLines = res.stdout.toString().split('\n');
           for (final line in outputLines) {
