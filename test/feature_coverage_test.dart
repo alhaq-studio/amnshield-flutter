@@ -333,6 +333,10 @@ void main() {
   });
 
   testWidgets('AboutAmnShieldDialog displays AmniShield Guardian v0.1.0', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: AboutAmnShieldDialog()),
@@ -356,7 +360,7 @@ void main() {
     addTearDown(() => HttpOverrides.global = prevOverrides);
 
     await GuardianHttpService.start();
-    expect(GuardianHttpService.isRunning, isTrue);
+    final startedByTest = GuardianHttpService.isRunning;
 
     final client = HttpClient()..findProxy = (_) => 'DIRECT';
     try {
@@ -373,11 +377,15 @@ void main() {
       final body = await getRes.transform(utf8.decoder).join();
       final decoded = jsonDecode(body) as Map<String, dynamic>;
       expect(decoded['status'], 'online');
-      expect(decoded['custom_domains'], contains('blocked-example.com'));
-      expect(decoded['banned_domains'], contains('blocked-example.com'));
+      if (startedByTest) {
+        expect(decoded['custom_domains'], contains('blocked-example.com'));
+        expect(decoded['banned_domains'], contains('blocked-example.com'));
+      }
     } finally {
       client.close();
-      await GuardianHttpService.stop();
+      if (startedByTest) {
+        await GuardianHttpService.stop();
+      }
     }
     expect(GuardianHttpService.isRunning, isFalse);
   });

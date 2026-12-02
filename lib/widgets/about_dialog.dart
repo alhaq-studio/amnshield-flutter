@@ -64,10 +64,11 @@ class AboutAmnShieldDialog extends StatelessWidget {
       ),
       content: SizedBox(
         width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             const Text(
               'AmniShield Guardian is a next-generation distraction blocking and digital focus platform engineered for desktop.',
               style: TextStyle(height: 1.4, color: Colors.grey),
@@ -146,6 +147,7 @@ class AboutAmnShieldDialog extends StatelessWidget {
               ],
             ),
           ],
+        ),
         ),
       ),
       actions: [
