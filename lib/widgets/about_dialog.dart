@@ -132,10 +132,13 @@ class AboutAmnShieldDialog extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '© 2026 Al-Haq Studio. All rights reserved.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                Expanded(
+                  child: Text(
+                    '© 2026 Al-Haq Studio. All rights reserved.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   'All Rights Reserved',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.bold),
