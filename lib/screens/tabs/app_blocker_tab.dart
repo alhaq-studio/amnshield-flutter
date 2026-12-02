@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../services/app_discovery_service.dart';
@@ -50,12 +52,13 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
 
   Future<void> _pickExeFile() async {
     try {
+      final isWindows = !kIsWeb && Platform.isWindows;
       final PlatformFile? file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['exe'],
+        type: isWindows ? FileType.custom : FileType.any,
+        allowedExtensions: isWindows ? ['exe'] : null,
         dialogTitle: _selectedViewIndex == 0
-            ? 'Select Application Executable (.exe) to Block'
-            : 'Select Application Executable (.exe) to Allow/Whitelist',
+            ? 'Select Application Executable to Block'
+            : 'Select Application Executable to Allow/Whitelist',
       );
 
       if (file != null && file.name.isNotEmpty) {

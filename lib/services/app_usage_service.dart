@@ -172,7 +172,12 @@ class AppUsageService {
               if (Platform.isWindows) {
                 Process.run('taskkill', ['/F', '/IM', exe]);
               } else if (Platform.isLinux || Platform.isMacOS) {
-                Process.run('killall', ['-9', exe.replaceAll('.exe', '')]);
+                final cleanName = exe.replaceAll('.exe', '').trim();
+                Process.run('pkill', ['-9', '-x', cleanName]).then((res) {
+                  if (res.exitCode != 0) {
+                    Process.run('killall', ['-9', cleanName]);
+                  }
+                });
               }
             }
             ProcessBlockerService.lastBlockedNotifier.value = '$exe (Daily Time Limit Reached)';

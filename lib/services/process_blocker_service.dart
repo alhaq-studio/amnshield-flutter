@@ -21,8 +21,10 @@ class ProcessBlockerService {
     'wmiregistrationservice', 'lsaiso', 'ngciso', 'secure system',
 
     // Linux & macOS System Whitelist
-    'systemd', 'init', 'bash', 'zsh', 'sh', 'python', 'python3', 'Xorg', 'wayland',
-    'gnome-shell', 'dock', 'finder', 'launchd', 'windowserver', 'syslog',
+    'systemd', 'init', 'bash', 'zsh', 'sh', 'python', 'python3', 'xorg', 'xwayland',
+    'wayland', 'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'sway',
+    'hyprland', 'pipewire', 'wireplumber', 'dbus-daemon', 'dock', 'finder',
+    'launchd', 'windowserver', 'syslog',
 
     // Windows Accounts & Security Authentication Brokers
     'tokenbroker', 'webaccountmanager', 'msa', 'credprov', 'microsoftaccount', 'accountsd',
@@ -69,7 +71,7 @@ class ProcessBlockerService {
     'rg', 'ripgrep', 'esbuild', 'tsgo', 'rcedit', 'winpty-agent', 'openconsole', 'vsce-sign',
 
     // Development Runtimes & App Self-Protection
-    'amnshield_flutter', 'amnshieldguardian', 'flutter', 'dart', 'dartaotruntime',
+    'amnshield_flutter', 'amnshieldguardian', 'amnishield', 'flutter', 'dart', 'dartaotruntime',
     'dartvm', 'node', 'git', 'adb', 'language_server_windows_x64', 'elevation_service',
     'identity_helper',
   };
@@ -167,8 +169,12 @@ class ProcessBlockerService {
             final killRes = await Process.run('taskkill', ['/F', '/IM', targetExe]);
             killed = killRes.exitCode == 0;
           } else if (Platform.isLinux || Platform.isMacOS) {
-            final killRes = await Process.run('killall', ['-9', cleanName]);
-            killed = killRes.exitCode == 0;
+            final pkillRes = await Process.run('pkill', ['-9', '-x', cleanName]);
+            killed = pkillRes.exitCode == 0;
+            if (!killed) {
+              final killRes = await Process.run('killall', ['-9', cleanName]);
+              killed = killRes.exitCode == 0;
+            }
           }
 
           if (killed) {
