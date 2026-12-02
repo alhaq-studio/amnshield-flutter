@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_discovery_service.dart';
 import 'process_blocker_service.dart';
+import 'system_apps_filter.dart';
 
 enum UsageTimeframe { daily, weekly, monthly, custom }
 
@@ -86,6 +87,7 @@ class AppUsageService {
 
   /// Initializes usage tracking loop and loads stored data
   static Future<void> initialize() async {
+    await SystemAppsFilter.loadUserIgnored();
     await _loadData();
     await _checkDailyReset();
     startTracking();
@@ -212,12 +214,16 @@ class AppUsageService {
 
     try {
       await _checkDailyReset();
+      await SystemAppsFilter.loadUserIgnored();
       final runningApps = await AppDiscoveryService.getRunningApps();
       final todayApps = _todayAppMap();
       bool changed = false;
 
       for (final app in runningApps) {
         final exe = app.executable.toLowerCase();
+        if (SystemAppsFilter.isProtectedOrIgnored(exe, path: app.path, displayName: app.name)) {
+          continue;
+        }
         final currentUsed = todayApps[exe] ?? 0;
         todayApps[exe] = currentUsed + 5; // Increment by 5 seconds
         changed = true;
@@ -227,12 +233,12 @@ class AppUsageService {
         if (limitMin > 0) {
           final allowedSec = limitMin * 60;
           if (todayApps[exe]! >= allowedSec) {
-            // Enforcement: Kill the process immediately
+            // Enforcement: Kill the process immediately (never protected/ignored)
             if (!kIsWeb) {
               if (Platform.isWindows) {
                 Process.run('taskkill', ['/F', '/IM', exe]);
               } else if (Platform.isLinux || Platform.isMacOS) {
-                final cleanName = exe.replaceAll('.exe', '').trim();
+                final cleanName = SystemAppsFilter.normalizeName(exe);
                 Process.run('pkill', ['-9', '-x', cleanName]).then((res) {
                   if (res.exitCode != 0) {
                     Process.run('killall', ['-9', cleanName]);
@@ -292,6 +298,75 @@ class AppUsageService {
     usageUpdateNotifier.value++;
   }
 
+  /// Returns the current list of user-ignored apps/utilities from storage.
+  static Future<List<String>> getIgnoredApps() => SystemAppsFilter.loadUserIgnored();
+
+  /// Adds an app/utility to the user-ignored list (`custom_whitelist`),
+  /// optionally purging its previously recorded usage and time limits so it
+  /// stops appearing in usage totals and charts immediately.
+  static Future<bool> ignoreApp(String rawApp, {bool purgeExisting = true}) async {
+    final formatted = SystemAppsFilter.formatForPlatform(rawApp);
+    final normalized = SystemAppsFilter.normalizeName(formatted);
+    if (normalized.isEmpty) return false;
+
+    final prefs = await SharedPreferences.getInstance();
+    final existing = List<String>.from(prefs.getStringList('custom_whitelist') ?? []);
+    bool added = false;
+    if (!existing.any((e) => SystemAppsFilter.normalizeName(e) == normalized)) {
+      existing.add(formatted);
+      await prefs.setStringList('custom_whitelist', existing);
+      added = true;
+    }
+    SystemAppsFilter.setCachedUserIgnored(existing);
+    SystemAppsFilter.ignoredListNotifier.value++;
+
+    // Ensure it is not left in blocked_apps if user marked it ignored
+    final blocked = List<String>.from(prefs.getStringList('blocked_apps') ?? []);
+    final beforeBlocked = blocked.length;
+    blocked.removeWhere((b) => SystemAppsFilter.normalizeName(b) == normalized);
+    if (blocked.length != beforeBlocked) {
+      await prefs.setStringList('blocked_apps', blocked);
+    }
+
+    if (purgeExisting) {
+      _appLimits.removeWhere((k, _) => SystemAppsFilter.normalizeName(k) == normalized);
+      for (final dayMap in _appUsageHistory.values) {
+        dayMap.removeWhere((k, _) => SystemAppsFilter.normalizeName(k) == normalized);
+      }
+      await _saveData();
+    }
+
+    usageUpdateNotifier.value++;
+    return added;
+  }
+
+  /// Removes an app/utility from the user-ignored list (`custom_whitelist`).
+  static Future<void> unignoreApp(String rawApp) async {
+    final normalized = SystemAppsFilter.normalizeName(rawApp);
+    if (normalized.isEmpty) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final existing = List<String>.from(prefs.getStringList('custom_whitelist') ?? []);
+    existing.removeWhere((e) => SystemAppsFilter.normalizeName(e) == normalized);
+    await prefs.setStringList('custom_whitelist', existing);
+    SystemAppsFilter.setCachedUserIgnored(existing);
+    SystemAppsFilter.ignoredListNotifier.value++;
+    usageUpdateNotifier.value++;
+  }
+
+  /// Purges usage history and time limits for an app that was marked ignored.
+  static Future<void> purgeAppUsage(String rawApp) async {
+    final normalized = SystemAppsFilter.normalizeName(rawApp);
+    if (normalized.isEmpty) return;
+
+    _appLimits.removeWhere((k, _) => SystemAppsFilter.normalizeName(k) == normalized);
+    for (final dayMap in _appUsageHistory.values) {
+      dayMap.removeWhere((k, _) => SystemAppsFilter.normalizeName(k) == normalized);
+    }
+    await _saveData();
+    usageUpdateNotifier.value++;
+  }
+
   @visibleForTesting
   static Future<void> resetInMemoryStateForTesting() async {
     _trackerTimer?.cancel();
@@ -299,6 +374,7 @@ class AppUsageService {
     _appLimits = {};
     _appUsageHistory = {};
     _webUsageHistory = {};
+    SystemAppsFilter.clearCacheForTest();
   }
 
   /// Resolves inclusive start and end calendar dates for a timeframe
@@ -360,6 +436,9 @@ class AppUsageService {
     final List<AppUsageLimit> list = [];
 
     for (final exe in allExes) {
+      if (SystemAppsFilter.isProtectedOrIgnored(exe)) {
+        continue;
+      }
       list.add(AppUsageLimit(
         executable: exe,
         limitMinutes: _appLimits[exe] ?? 0,
@@ -405,9 +484,12 @@ class AppUsageService {
   /// Get top used app executable and used seconds (today)
   static MapEntry<String, int>? getTopApp() {
     final todayApps = _appUsageHistory[_dateKey(DateTime.now())] ?? const <String, int>{};
-    if (todayApps.isEmpty) return null;
-    final sorted = todayApps.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    return sorted.first;
+    final filtered = todayApps.entries
+        .where((e) => !SystemAppsFilter.isProtectedOrIgnored(e.key))
+        .toList();
+    if (filtered.isEmpty) return null;
+    filtered.sort((a, b) => b.value.compareTo(a.value));
+    return filtered.first;
   }
 
   /// Get top visited website domain and used seconds (today)

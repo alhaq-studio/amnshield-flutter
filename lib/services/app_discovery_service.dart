@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'system_apps_filter.dart';
 
 class AppItem {
   final String name;
@@ -27,79 +28,14 @@ class AppItem {
 }
 
 class AppDiscoveryService {
-  static const Set<String> systemWhitelist = {
-    // Windows Core Shell & Subsystems
-    'explorer', 'taskmgr', 'svchost', 'lsass', 'services', 'winlogon',
-    'csrss', 'smss', 'wininit', 'spoolsv', 'dwm', 'runtimebroker',
-    'taskhostw', 'taskhost', 'searchindexer', 'searchhost', 'searchapp',
-    'ctfmon', 'conhost', 'cmd', 'powershell', 'pwsh', 'sihost', 'fontdrvhost',
-    'system', 'idle', 'audiodg', 'memory compression', 'registry',
-    'aggregatorhost', 'applicationframehost', 'shellexperiencehost', 'shellhost',
-    'startmenuexperiencehost', 'textinputhost', 'useroobebroker', 'systemsettings',
-    'lockapp', 'tabtip', 'dllhost', 'unsecapp', 'wlanext', 'wmiprvse',
-    'wmiregistrationservice', 'lsaiso', 'ngciso', 'secure system',
-
-    // Linux & macOS System Whitelist
-    'systemd', 'init', 'bash', 'zsh', 'sh', 'python', 'python3', 'Xorg', 'wayland',
-    'gnome-shell', 'dock', 'finder', 'launchd', 'windowserver', 'syslog',
-
-    // Windows Accounts & Security Authentication Brokers
-    'tokenbroker', 'webaccountmanager', 'msa', 'credprov', 'microsoftaccount', 'accountsd',
-
-    // Windows Widgets, Linux (WSL), & Hyper-V Virtualization
-    'widgets', 'widgetservice', 'widgetboard', 'wsl', 'wslhost', 'wslservice',
-    'vmmem', 'vmcompute', 'vmms',
-
-    // Windows Package Manager & Windows Store Runtimes
-    'winget', 'windowspackagemanagerserver', 'winstore.app', 'winappruntime',
-    'storedesktopextension', 'storeexperiencehost', 'purchasedesktopextension',
-    'storestub',
-
-    // Windows Device Synchronization & Phone Experience
-    'phoneexperiencehost', 'crossdeviceservice', 'crossdeviceresume',
-    'crossdevicesettingshost', 'crossdevicestreaminghost', 'crossdevicefileshost',
-    'crossdevicesharehost', 'filesynchelper', 'filecoauth', 'onedrive.sync.service',
-    'offloaditemservice',
-
-    // Windows Security & Health
-    'msmpeng', 'nissrv', 'securityhealthservice', 'securityhealthsystray',
-    'sechealthui', 'smartscreen', 'sense', 'mpdefendercoreservice',
-
-    // Windows Administrative & System Tools
-    'control', 'regedit', 'mmc', 'msconfig', 'perfmon', 'resmon',
-    'cleanmgr', 'dfrgui', 'mdsched', 'iscsicpl', 'odbcad32',
-    'recoverydrive', 'osrecoveryagent', 'postonce', 'msinfo32', 'psr',
-    'mstsc', 'charmap', 'magnify', 'narrator', 'osk', 'voiceaccess',
-    'livecaptions', 'appverif', 'appcertui', 'gpuview', 'wpa', 'wprui',
-
-    // OEM & Hardware Background Drivers (Dell, Intel, Waves, Realtek)
-    'dell.coreservices.client', 'dell.remediation.agent', 'dell.techhub',
-    'dell.techhub.analytics.subagent', 'dell.techhub.datamanager.subagent',
-    'dell.techhub.diagnostics.subagent', 'dell.techhub.instrumentation.subagent',
-    'dell.techhub.instrumentation.userprocess', 'dell.uca.manager', 'dell.update.subagent',
-    'dellsupportassistremediationservice', 'supportassistagent', 'dcu-cli',
-    'bootpartitionmgmt', 'deployer', 'dellsupportassistcontrolpanel',
-    'intelaudioservice', 'inteldisplayumservice', 'intelgraphicssoftware.service',
-    'ipf_helper', 'ipf_uf', 'ipfsvc', 'wavesaudioservice', 'wavessysvc64',
-    'rtkauduservice64', 'rtkngui64', 'rtkaudioservice', 'igfxhk', 'igfxtray', 'hkcmd',
-    'nvcontainer', 'nvdisplay.container', 'nvcplui', 'gameinputsvc', 'gameinputredistservice',
-
-    // Development & IDE Subprocesses (Ripgrep, Build Tools, Compilers)
-    'rg', 'ripgrep', 'esbuild', 'tsgo', 'rcedit', 'winpty-agent', 'openconsole', 'vsce-sign',
-
-    // Development Runtimes & App Self-Protection
-    'amnshield_flutter', 'amnshieldguardian', 'flutter', 'dart', 'dartaotruntime',
-    'dartvm', 'node', 'git', 'adb', 'language_server_windows_x64', 'elevation_service',
-    'identity_helper',
-  };
-
-  static final RegExp _noiseFilter = RegExp(
-    r'uninstall|setup|installer|unins000|helper|update|crash-reporter|elevate|vcredist|winpty|esbuild|tsgo|rcedit|compil32|iscc|islzma|iediag|msoadfsb|msoasb|msoxmled|wabmig|pad\.|storestub|framework|redist|vc_redist|subagent|driver|ripgrep|^rg$',
-    caseSensitive: false,
-  );
+  static Set<String> get systemWhitelist => SystemAppsFilter.systemProtectedNames;
 
   /// Cross-platform App Discovery engine (Windows, macOS, Linux, Web)
-  static Future<List<AppItem>> getInstalledApps() async {
+  static Future<List<AppItem>> getInstalledApps({bool includeUserIgnored = false}) async {
+    if (!includeUserIgnored) {
+      await SystemAppsFilter.loadUserIgnored();
+    }
+
     if (kIsWeb) {
       return const [
         AppItem(name: 'Google Chrome', executable: 'chrome'),
@@ -112,17 +48,17 @@ class AppDiscoveryService {
     }
 
     if (Platform.isWindows) {
-      return _getInstalledAppsWindows();
+      return _getInstalledAppsWindows(includeUserIgnored: includeUserIgnored);
     } else if (Platform.isMacOS) {
-      return _getInstalledAppsMac();
+      return _getInstalledAppsMac(includeUserIgnored: includeUserIgnored);
     } else if (Platform.isLinux) {
-      return _getInstalledAppsLinux();
+      return _getInstalledAppsLinux(includeUserIgnored: includeUserIgnored);
     }
 
     return [];
   }
 
-  static Future<List<AppItem>> _getInstalledAppsWindows() async {
+  static Future<List<AppItem>> _getInstalledAppsWindows({bool includeUserIgnored = false}) async {
     final Map<String, AppItem> installedMap = {};
 
     try {
@@ -251,13 +187,12 @@ $apps | Group-Object Executable | ForEach-Object {
             final name = parts[0].trim();
             final exe = parts[1].trim().toLowerCase();
             final pathVal = parts.length >= 3 ? parts[2].trim() : null;
-            final cleanExe = exe.replaceAll('.exe', '');
 
-            if (name.isNotEmpty &&
-                exe.endsWith('.exe') &&
-                !systemWhitelist.contains(cleanExe) &&
-                !_noiseFilter.hasMatch(exe) &&
-                !_noiseFilter.hasMatch(name)) {
+            final isExcluded = includeUserIgnored
+                ? SystemAppsFilter.isSystemOrUtility(exe, path: pathVal, displayName: name)
+                : SystemAppsFilter.isProtectedOrIgnored(exe, path: pathVal, displayName: name);
+
+            if (name.isNotEmpty && exe.endsWith('.exe') && !isExcluded) {
               if (!installedMap.containsKey(exe)) {
                 installedMap[exe] = AppItem(
                   name: name,
@@ -278,7 +213,7 @@ $apps | Group-Object Executable | ForEach-Object {
     return list;
   }
 
-  static Future<List<AppItem>> _getInstalledAppsMac() async {
+  static Future<List<AppItem>> _getInstalledAppsMac({bool includeUserIgnored = false}) async {
     final Map<String, AppItem> installedMap = {};
     final dirs = [Directory('/Applications'), Directory('/System/Applications')];
 
@@ -290,7 +225,10 @@ $apps | Group-Object Executable | ForEach-Object {
             if (entity.path.endsWith('.app')) {
               final name = entity.path.split('/').last.replaceAll('.app', '');
               final cleanExe = name.toLowerCase().replaceAll(' ', '');
-              if (!systemWhitelist.contains(cleanExe) && !_noiseFilter.hasMatch(name)) {
+              final isExcluded = includeUserIgnored
+                  ? SystemAppsFilter.isSystemOrUtility(cleanExe, path: entity.path, displayName: name)
+                  : SystemAppsFilter.isProtectedOrIgnored(cleanExe, path: entity.path, displayName: name);
+              if (!isExcluded) {
                 installedMap[cleanExe] = AppItem(
                   name: name,
                   executable: cleanExe,
@@ -310,13 +248,117 @@ $apps | Group-Object Executable | ForEach-Object {
     return list;
   }
 
-  static Future<List<AppItem>> _getInstalledAppsLinux() async {
+  /// Extracts a clean executable name & raw binary path from a Linux `.desktop` `Exec=` line.
+  static ({String executable, String? execPath}) _parseDesktopExec(String rawExec) {
+    var s = rawExec.trim();
+    if (s.isEmpty) return (executable: '', execPath: null);
+
+    // Strip leading `env VAR=val ...` wrappers commonly used in .desktop launchers
+    if (s.startsWith('env ')) {
+      final tokens = s.split(RegExp(r'\s+')).skip(1);
+      final remaining = tokens.skipWhile((t) => t.contains('=') && !t.startsWith('/')).toList();
+      s = remaining.join(' ');
+    }
+
+    String firstToken;
+    if (s.startsWith('"')) {
+      final endQuote = s.indexOf('"', 1);
+      firstToken = endQuote > 1 ? s.substring(1, endQuote) : s.replaceAll('"', '');
+    } else {
+      firstToken = s.split(RegExp(r'\s+')).first;
+    }
+
+    final execPath = firstToken.startsWith('/') ? firstToken : null;
+    final binaryName = SystemAppsFilter.normalizeName(firstToken);
+    return (executable: binaryName, execPath: execPath);
+  }
+
+  /// Parses a Linux `.desktop` file's contents into an [AppItem], returning null
+  /// if it represents a hidden launcher, non-application entry, OS utility, or ignored app.
+  static AppItem? parseLinuxDesktopEntryContent(
+    String content, {
+    String? filePath,
+    bool includeUserIgnored = false,
+  }) {
+    final lines = const LineSplitter().convert(content);
+    bool inDesktopEntry = false;
+    String? name;
+    String? rawExec;
+    String type = '';
+    String categories = '';
+    bool noDisplay = false;
+    bool hidden = false;
+
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty || line.startsWith('#')) continue;
+      if (line.startsWith('[') && line.endsWith(']')) {
+        if (line == '[Desktop Entry]') {
+          inDesktopEntry = true;
+        } else if (inDesktopEntry) {
+          break; // Stop before [Desktop Action ...] overrides
+        }
+        continue;
+      }
+      if (!inDesktopEntry) continue;
+
+      if (line.startsWith('Name=') && name == null) {
+        name = line.substring(5).trim();
+      } else if (line.startsWith('Exec=') && rawExec == null) {
+        rawExec = line.substring(5).trim();
+      } else if (line.startsWith('Type=')) {
+        type = line.substring(5).trim();
+      } else if (line.startsWith('Categories=')) {
+        categories = line.substring(11).trim();
+      } else if (line.startsWith('NoDisplay=')) {
+        noDisplay = line.substring(10).trim().toLowerCase() == 'true';
+      } else if (line.startsWith('Hidden=')) {
+        hidden = line.substring(7).trim().toLowerCase() == 'true';
+      }
+    }
+
+    if (name == null || name.isEmpty || rawExec == null || rawExec.isEmpty) {
+      return null;
+    }
+
+    final parsedExec = _parseDesktopExec(rawExec);
+    final cleanExe = parsedExec.executable;
+    if (cleanExe.isEmpty) return null;
+
+    if (SystemAppsFilter.shouldExcludeLinuxDesktopEntry(
+      type: type,
+      noDisplay: noDisplay,
+      hidden: hidden,
+      categoriesRaw: categories,
+      executable: cleanExe,
+      execPath: parsedExec.execPath,
+      displayName: name,
+    )) {
+      return null;
+    }
+
+    if (!includeUserIgnored && SystemAppsFilter.isUserIgnored(cleanExe)) {
+      return null;
+    }
+
+    return AppItem(
+      name: name,
+      executable: cleanExe,
+      path: filePath,
+    );
+  }
+
+  static Future<List<AppItem>> _getInstalledAppsLinux({bool includeUserIgnored = false}) async {
     if (kIsWeb || !Platform.isLinux) return [];
     final Map<String, AppItem> installedMap = {};
     final home = Platform.environment['HOME'] ?? '';
     final dirs = [
       Directory('/usr/share/applications'),
+      Directory('/usr/local/share/applications'),
+      Directory('/var/lib/flatpak/exports/share/applications'),
+      Directory('/var/lib/snapd/desktop/applications'),
       if (home.isNotEmpty) Directory('$home/.local/share/applications'),
+      if (home.isNotEmpty) Directory('$home/.local/share/flatpak/exports/share/applications'),
     ];
 
     for (final dir in dirs) {
@@ -326,28 +368,14 @@ $apps | Group-Object Executable | ForEach-Object {
           for (final entity in entities) {
             if (entity.path.endsWith('.desktop')) {
               try {
-                final file = File(entity.path);
-                final lines = file.readAsLinesSync();
-                String? name;
-                String? exec;
-
-                for (final line in lines) {
-                  if (line.startsWith('Name=') && name == null) {
-                    name = line.substring(5).trim();
-                  } else if (line.startsWith('Exec=') && exec == null) {
-                    exec = line.substring(5).split(' ').first.split('/').last.trim();
-                  }
-                }
-
-                if (name != null && exec != null) {
-                  final cleanExe = exec.toLowerCase().replaceAll('.exe', '');
-                  if (!systemWhitelist.contains(cleanExe) && !_noiseFilter.hasMatch(name)) {
-                    installedMap[cleanExe] = AppItem(
-                      name: name,
-                      executable: cleanExe,
-                      path: entity.path,
-                    );
-                  }
+                final content = File(entity.path).readAsStringSync();
+                final item = parseLinuxDesktopEntryContent(
+                  content,
+                  filePath: entity.path,
+                  includeUserIgnored: includeUserIgnored,
+                );
+                if (item != null && !installedMap.containsKey(item.executable)) {
+                  installedMap[item.executable] = item;
                 }
               } catch (_) {}
             }
@@ -363,8 +391,12 @@ $apps | Group-Object Executable | ForEach-Object {
     return list;
   }
 
-  /// Discovers currently running desktop processes across platforms.
-  static Future<List<AppItem>> getRunningApps() async {
+  /// Discovers currently running non-system desktop processes across platforms.
+  static Future<List<AppItem>> getRunningApps({bool includeUserIgnored = false}) async {
+    if (!includeUserIgnored) {
+      await SystemAppsFilter.loadUserIgnored();
+    }
+
     if (kIsWeb) {
       return const [
         AppItem(name: 'Web Browser', executable: 'browser'),
@@ -383,11 +415,12 @@ $apps | Group-Object Executable | ForEach-Object {
             final parts = line.split('","');
             if (parts.isNotEmpty) {
               final exe = parts[0].replaceAll('"', '').trim().toLowerCase();
-              final cleanExe = exe.replaceAll('.exe', '');
+              final cleanExe = SystemAppsFilter.normalizeName(exe);
+              final isExcluded = includeUserIgnored
+                  ? SystemAppsFilter.isSystemOrUtility(exe)
+                  : SystemAppsFilter.isProtectedOrIgnored(exe);
 
-              if (exe.endsWith('.exe') &&
-                  !systemWhitelist.contains(cleanExe) &&
-                  !_noiseFilter.hasMatch(exe)) {
+              if (exe.endsWith('.exe') && !isExcluded) {
                 if (!runningMap.containsKey(exe)) {
                   final displayName = cleanExe.length > 1
                       ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'
@@ -399,15 +432,29 @@ $apps | Group-Object Executable | ForEach-Object {
           }
         }
       } else if (Platform.isLinux || Platform.isMacOS) {
-        final result = await Process.run('ps', ['-A', '-o', 'comm=']);
+        final result = await Process.run('ps', ['-eo', 'ppid=,comm=']);
         if (result.exitCode == 0) {
           final lines = const LineSplitter().convert(result.stdout as String);
           for (final line in lines) {
-            final raw = line.trim().split('/').last.trim();
-            if (raw.isEmpty) continue;
+            final trimmed = line.trim();
+            if (trimmed.isEmpty) continue;
 
-            final cleanExe = raw.toLowerCase();
-            if (!systemWhitelist.contains(cleanExe) && !_noiseFilter.hasMatch(cleanExe)) {
+            final match = RegExp(r'^(\d+)\s+(.+)$').firstMatch(trimmed);
+            String rawProc = trimmed;
+            if (match != null) {
+              final ppid = int.tryParse(match.group(1)!) ?? -1;
+              if (ppid == 0 || ppid == 2) continue; // Filter kernel threads
+              rawProc = match.group(2)!.trim();
+            }
+
+            final cleanExe = SystemAppsFilter.normalizeName(rawProc);
+            if (cleanExe.isEmpty) continue;
+
+            final isExcluded = includeUserIgnored
+                ? SystemAppsFilter.isSystemOrUtility(cleanExe)
+                : SystemAppsFilter.isProtectedOrIgnored(cleanExe);
+
+            if (!isExcluded) {
               if (!runningMap.containsKey(cleanExe)) {
                 final displayName = cleanExe.length > 1
                     ? '${cleanExe[0].toUpperCase()}${cleanExe.substring(1)}'

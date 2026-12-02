@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'system_apps_filter.dart';
 
 class ConfigSyncer {
   static const String _windowsConfigPath = r'C:\ProgramData\AmnShield\config.json';
@@ -134,10 +135,12 @@ class ConfigSyncer {
 
   static const String _keyCustomWhitelist = 'custom_whitelist';
 
-  // Save custom whitelist
+  // Save custom whitelist / ignored apps
   static Future<void> saveCustomWhitelist(List<String> whitelist) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_keyCustomWhitelist, whitelist);
+    SystemAppsFilter.setCachedUserIgnored(whitelist);
+    SystemAppsFilter.ignoredListNotifier.value++;
   }
 
   // Save new theme configuration
@@ -191,13 +194,15 @@ class ConfigSyncer {
   // Load configuration from local SharedPreferences
   static Future<Map<String, dynamic>> loadLocalConfig() async {
     final prefs = await SharedPreferences.getInstance();
+    final customWhitelist = prefs.getStringList(_keyCustomWhitelist) ?? [];
+    SystemAppsFilter.setCachedUserIgnored(customWhitelist);
     return {
       'blocked_apps': prefs.getStringList(_keyBlockedApps) ?? [],
       'blocked_domains': prefs.getStringList(_keyBlockedDomains) ?? [],
       'focus_mode_active': prefs.getBool(_keyFocusMode) ?? false,
       'password': prefs.getString(_keyPassword) ?? '', // no default password
       'theme': prefs.getString(_keyTheme) ?? 'emerald', // default theme
-      'custom_whitelist': prefs.getStringList(_keyCustomWhitelist) ?? [],
+      'custom_whitelist': customWhitelist,
       'show_block_overlay': prefs.getBool(_keyShowBlockOverlay) ?? true,
       'app_blocker_enabled': prefs.getBool(_keyAppBlockerEnabled) ?? true,
       'web_filter_enabled': prefs.getBool(_keyWebFilterEnabled) ?? true,

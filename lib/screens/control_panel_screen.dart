@@ -3,6 +3,7 @@ import 'package:window_manager/window_manager.dart';
 import '../services/config_syncer.dart';
 import '../services/process_blocker_service.dart';
 import '../services/app_usage_service.dart';
+import '../services/system_apps_filter.dart';
 import '../widgets/window_caption_controls.dart';
 import 'tabs/dashboard_tab.dart';
 import 'tabs/app_blocker_tab.dart';
@@ -44,6 +45,7 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _loadConfiguration();
+    SystemAppsFilter.ignoredListNotifier.addListener(_syncIgnoredStateFromStorage);
 
     ProcessBlockerService.lastBlockedNotifier.addListener(() async {
       final blockedItem = ProcessBlockerService.lastBlockedNotifier.value;
@@ -69,10 +71,27 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
 
   @override
   void dispose() {
+    SystemAppsFilter.ignoredListNotifier.removeListener(_syncIgnoredStateFromStorage);
     _tabController.dispose();
     _appInputController.dispose();
     _domainInputController.dispose();
     super.dispose();
+  }
+
+  Future<void> _syncIgnoredStateFromStorage() async {
+    final config = await ConfigSyncer.loadLocalConfig();
+    if (!mounted) return;
+    final latestWhitelist = List<String>.from(config['custom_whitelist'] ?? []);
+    final latestBlocked = List<String>.from(config['blocked_apps'] ?? []);
+    setState(() {
+      _customWhitelist = latestWhitelist;
+      _blockedApps = latestBlocked;
+    });
+    ProcessBlockerService.updateRules(
+      isBlockerActive: _isBlockerActive && _isAppBlockerEnabled,
+      blockedApps: _blockedApps,
+      customWhitelist: _customWhitelist,
+    );
   }
 
   Future<void> _loadConfiguration() async {
@@ -133,17 +152,33 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
   }
 
   void _addBlockedApp([String? customApp]) {
-    String app = (customApp ?? _appInputController.text).trim().toLowerCase();
-    if (app.isNotEmpty) {
-      if (!app.endsWith('.exe')) app = '$app.exe';
-      if (!_blockedApps.contains(app)) {
-        setState(() {
-          _blockedApps.add(app);
-          _customWhitelist.remove(app);
-          _appInputController.clear();
-        });
-        _updateConfig();
+    final raw = (customApp ?? _appInputController.text).trim();
+    if (raw.isEmpty) return;
+
+    final app = SystemAppsFilter.formatForPlatform(raw);
+    final norm = SystemAppsFilter.normalizeName(app);
+    if (norm.isEmpty) return;
+
+    if (SystemAppsFilter.isSystemOrUtility(app)) {
+      _appInputController.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Protected system component or utility cannot be blocked: $app'),
+            backgroundColor: Colors.orange.shade800,
+          ),
+        );
       }
+      return;
+    }
+
+    if (!_blockedApps.any((b) => SystemAppsFilter.normalizeName(b) == norm)) {
+      setState(() {
+        _blockedApps.add(app);
+        _customWhitelist.removeWhere((w) => SystemAppsFilter.normalizeName(w) == norm);
+        _appInputController.clear();
+      });
+      _updateConfig();
     }
   }
 
@@ -155,17 +190,21 @@ class _ControlPanelScreenState extends State<ControlPanelScreen> with TickerProv
   }
 
   void _addCustomWhitelistApp([String? customApp]) {
-    String app = (customApp ?? _appInputController.text).trim().toLowerCase();
-    if (app.isNotEmpty) {
-      if (!app.endsWith('.exe')) app = '$app.exe';
-      if (!_customWhitelist.contains(app)) {
-        setState(() {
-          _customWhitelist.add(app);
-          _blockedApps.remove(app);
-          _appInputController.clear();
-        });
-        _updateConfig();
-      }
+    final raw = (customApp ?? _appInputController.text).trim();
+    if (raw.isEmpty) return;
+
+    final app = SystemAppsFilter.formatForPlatform(raw);
+    final norm = SystemAppsFilter.normalizeName(app);
+    if (norm.isEmpty) return;
+
+    if (!_customWhitelist.any((w) => SystemAppsFilter.normalizeName(w) == norm)) {
+      setState(() {
+        _customWhitelist.add(app);
+        _blockedApps.removeWhere((b) => SystemAppsFilter.normalizeName(b) == norm);
+        _appInputController.clear();
+      });
+      AppUsageService.purgeAppUsage(app);
+      _updateConfig();
     }
   }
 

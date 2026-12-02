@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/app_discovery_service.dart';
 import '../../services/app_usage_service.dart';
+import '../../services/system_apps_filter.dart';
 import '../../widgets/app_icon_widget.dart';
 import '../../widgets/interactive_screentime_donut.dart';
 
@@ -36,6 +37,7 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
       });
     });
     AppUsageService.usageUpdateNotifier.addListener(_onUsageUpdated);
+    SystemAppsFilter.ignoredListNotifier.addListener(_onUsageUpdated);
   }
 
   @override
@@ -43,6 +45,7 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
     _searchController.dispose();
     _subTabController.dispose();
     AppUsageService.usageUpdateNotifier.removeListener(_onUsageUpdated);
+    SystemAppsFilter.ignoredListNotifier.removeListener(_onUsageUpdated);
     super.dispose();
   }
 
@@ -182,6 +185,35 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
           },
         );
       },
+    );
+  }
+
+  Future<void> _ignoreAppFromUsage(String executable) async {
+    await AppUsageService.ignoreApp(executable, purgeExisting: true);
+    if (!mounted) return;
+    if (_selectedAppExe != null &&
+        SystemAppsFilter.normalizeName(_selectedAppExe!) == SystemAppsFilter.normalizeName(executable)) {
+      setState(() => _selectedAppExe = null);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Ignored "$executable" from usage stats and blocking.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            AppUsageService.unignoreApp(executable);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showManageIgnoredDialog() async {
+    final initialIgnored = await AppUsageService.getIgnoredApps();
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (_) => _ManageIgnoredDialog(initialIgnored: initialIgnored),
     );
   }
 
@@ -420,21 +452,36 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                                 }
                               },
                             ),
-                            if (_selectedTimeframe == UsageTimeframe.custom)
-                              OutlinedButton.icon(
-                                onPressed: _pickCustomDateRange,
-                                icon: const Icon(Icons.date_range, size: 16),
-                                label: Text(
-                                  _customDateRange == null
-                                      ? 'Pick Dates'
-                                      : '${_formatDateShort(_customDateRange!.start)} - ${_formatDateShort(_customDateRange!.end)}',
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_selectedTimeframe == UsageTimeframe.custom)
+                                  OutlinedButton.icon(
+                                    onPressed: _pickCustomDateRange,
+                                    icon: const Icon(Icons.date_range, size: 16),
+                                    label: Text(
+                                      _customDateRange == null
+                                          ? 'Pick Dates'
+                                          : '${_formatDateShort(_customDateRange!.start)} - ${_formatDateShort(_customDateRange!.end)}',
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    'Showing $periodLabel',
+                                    style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+                                  ),
+                                const SizedBox(width: 12),
+                                OutlinedButton.icon(
+                                  onPressed: _showManageIgnoredDialog,
+                                  icon: const Icon(Icons.visibility_off_outlined, size: 16),
+                                  label: Text(
+                                    SystemAppsFilter.cachedUserIgnored.isEmpty
+                                        ? 'Manage Ignored'
+                                        : 'Ignored (${SystemAppsFilter.cachedUserIgnored.length})',
+                                  ),
                                 ),
-                              )
-                            else
-                              Text(
-                                'Showing $periodLabel',
-                                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
-                              ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -693,7 +740,12 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.visibility_off_outlined, size: 18, color: Colors.grey),
+                        tooltip: 'Ignore app (exclude from usage & blocking)',
+                        onPressed: () => _ignoreAppFromUsage(item.executable),
+                      ),
                       IconButton(
                         icon: Icon(item.limitMinutes > 0 ? Icons.edit : Icons.alarm_add, size: 18, color: Colors.grey),
                         tooltip: item.limitMinutes > 0 ? 'Edit Limit' : 'Set Limit',
@@ -859,6 +911,147 @@ class _UsageTabWidgetState extends State<UsageTabWidget> with SingleTickerProvid
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ManageIgnoredDialog extends StatefulWidget {
+  final List<String> initialIgnored;
+
+  const _ManageIgnoredDialog({required this.initialIgnored});
+
+  @override
+  State<_ManageIgnoredDialog> createState() => _ManageIgnoredDialogState();
+}
+
+class _ManageIgnoredDialogState extends State<_ManageIgnoredDialog> {
+  final TextEditingController _inputController = TextEditingController();
+  late List<String> _ignored;
+
+  @override
+  void initState() {
+    super.initState();
+    _ignored = List<String>.from(widget.initialIgnored);
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleAdd() async {
+    final raw = _inputController.text.trim();
+    if (raw.isEmpty) return;
+    await AppUsageService.ignoreApp(raw, purgeExisting: true);
+    _inputController.clear();
+    final updated = await AppUsageService.getIgnoredApps();
+    if (mounted) {
+      setState(() => _ignored = updated);
+    }
+  }
+
+  Future<void> _handleRemove(String item) async {
+    await AppUsageService.unignoreApp(item);
+    final updated = await AppUsageService.getIgnoredApps();
+    if (mounted) {
+      setState(() => _ignored = updated);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Row(
+        children: [
+          Icon(Icons.visibility_off_outlined),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Manage Ignored Apps & Utilities',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 520,
+        height: 380,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'OS system files, utilities, background daemons, and AmniShield processes are automatically hidden. Add apps or processes below to exclude them from Usage Tracking and protect them from blocking.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inputController,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. ollama, docker, my_utility',
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.add_circle_outline),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onSubmitted: (_) => _handleAdd(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _handleAdd,
+                  child: const Text('Ignore'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Ignored Items (${_ignored.length})',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: _ignored.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No custom ignored apps or utilities yet.',
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _ignored.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, idx) {
+                        final item = _ignored[idx];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.shield_outlined, size: 20, color: Colors.green),
+                          title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                            'Excluded from usage tracking & blocker',
+                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                          trailing: TextButton.icon(
+                            icon: const Icon(Icons.restore, size: 16),
+                            label: const Text('Restore'),
+                            onPressed: () => _handleRemove(item),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

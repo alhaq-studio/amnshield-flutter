@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../services/app_discovery_service.dart';
+import '../../services/system_apps_filter.dart';
 import '../../widgets/app_icon_widget.dart';
 
 class AppBlockerTab extends StatefulWidget {
@@ -126,8 +127,8 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
                     const SizedBox(height: 4),
                     Text(
                       isBannedTab
-                          ? 'Select installed applications, running processes, or browse .exe files to block execution.'
-                          : 'Applications added to the Whitelist are trusted and will NEVER be blocked or killed by AmniShield.',
+                          ? 'Select installed apps, running processes, or browse executable files to block execution. System files & utilities are auto-protected.'
+                          : 'Apps and utilities added here are excluded from Usage Tracking and will NEVER be blocked or terminated by AmniShield.',
                       style: const TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                   ],
@@ -169,8 +170,8 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
                   controller: widget.appInputController,
                   decoration: InputDecoration(
                     hintText: isBannedTab
-                        ? 'e.g. discord, chrome, epicgames'
-                        : 'e.g. rg.exe, python, my_server',
+                        ? 'e.g. discord, chrome, steam'
+                        : 'e.g. ollama, docker, my_utility',
                     prefixIcon: const Icon(Icons.edit_outlined),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -224,7 +225,7 @@ class _AppBlockerTabState extends State<AppBlockerTab> {
               OutlinedButton.icon(
                 onPressed: _pickExeFile,
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Browse .exe'),
+                label: Text((!kIsWeb && Platform.isWindows) ? 'Browse .exe' : 'Browse App'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -497,8 +498,9 @@ class _AppPickerModalDialogState extends State<_AppPickerModalDialog> with Singl
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
-        final isBanned = widget.blockedApps.contains(item.executable);
-        final isWhitelisted = widget.customWhitelist.contains(item.executable);
+        final normItem = SystemAppsFilter.normalizeName(item.executable);
+        final isBanned = widget.blockedApps.any((b) => SystemAppsFilter.normalizeName(b) == normItem);
+        final isWhitelisted = widget.customWhitelist.any((w) => SystemAppsFilter.normalizeName(w) == normItem);
 
         return ListTile(
           leading: AppIconWidget(

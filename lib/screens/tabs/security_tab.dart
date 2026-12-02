@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/config_syncer.dart';
+import '../../services/system_apps_filter.dart';
 import '../../theme/app_theme.dart';
 
 class SecurityTabWidget extends StatefulWidget {
@@ -84,10 +85,10 @@ class _SecurityTabWidgetState extends State<SecurityTabWidget> {
   }
 
   Future<void> _addCustomWhitelistItem() async {
-    String item = _customWhitelistController.text.trim().toLowerCase();
+    String item = SystemAppsFilter.formatForPlatform(_customWhitelistController.text);
     if (item.isNotEmpty) {
-      if (!item.endsWith('.exe')) item = '$item.exe';
-      if (!_customWhitelist.contains(item)) {
+      final norm = SystemAppsFilter.normalizeName(item);
+      if (!_customWhitelist.any((e) => SystemAppsFilter.normalizeName(e) == norm)) {
         setState(() {
           _customWhitelist.add(item);
           _customWhitelistController.clear();
