@@ -137,3 +137,7 @@ debug/
 guardian-service/*.exe
 *.exe
 !releases/**/*.exe
+
+# Release packaging output directories
+artifacts/
+release_files/
