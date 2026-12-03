@@ -58,7 +58,7 @@ jobs:
         run: |
           $tag = "${{ steps.version.outputs.TAG }}"
           New-Item -ItemType Directory -Force -Path "artifacts"
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "artifacts\AmniShield-Windows-$tag-x64.zip" -Force
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "artifacts\AmniShield-Windows-$tag-x64-Portable.zip" -Force
 
       - name: Install Inno Setup
         shell: powershell
@@ -69,6 +69,7 @@ jobs:
       - name: Compile Installer with Inno Setup
         shell: powershell
         run: |
+          $version = "${{ steps.version.outputs.VERSION }}"
           $tag = "${{ steps.version.outputs.TAG }}"
           New-Item -ItemType Directory -Force -Path "releases"
 
@@ -88,13 +89,18 @@ jobs:
           }
 
           Write-Host "Using Inno Setup Compiler: $isccPath"
-          & "$isccPath" installer.iss
+          & "$isccPath" "/DMyAppVersion=$version" installer.iss
           if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Inno Setup compilation failed"
-          } else {
-            Write-Host "Successfully compiled AmniShield installer" -ForegroundColor Green
-            Get-ChildItem -Path "releases\*.exe" | Copy-Item -Destination "artifacts"
+            Write-Error "Inno Setup compilation failed"
+            exit 1
           }
+          $setupExe = "releases\AmniShield-Windows-$tag-x64-Setup.exe"
+          if (-not (Test-Path $setupExe)) {
+            Write-Error "Expected installer not found at $setupExe"
+            exit 1
+          }
+          Write-Host "Successfully compiled AmniShield installer: $setupExe" -ForegroundColor Green
+          Copy-Item -Path $setupExe -Destination "artifacts" -Force
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
@@ -193,14 +199,14 @@ jobs:
           TAG="${{ steps.version.outputs.TAG }}"
           mkdir -p artifacts
           cd build/linux/x64/release/bundle
-          zip -r "../../../../../artifacts/AmniShield-Linux-$TAG-x64.zip" .
+          zip -r "../../../../../artifacts/AmniShield-Linux-$TAG-x64-Portable.zip" .
 
       - name: Build Linux .deb Package
         run: |
           VERSION="${{ steps.version.outputs.VERSION }}"
           chmod +x scripts/build_deb.sh
           bash scripts/build_deb.sh --skip-build --version "$VERSION" --output-dir artifacts
-          test -f "artifacts/amnishield_${VERSION}_amd64.deb"
+          test -f "artifacts/AmniShield-Linux-v${VERSION}-x64.deb"
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v4
@@ -270,10 +276,10 @@ jobs:
             ### Downloads
             | Platform | File | Description |
             |----------|------|-------------|
-            | **Linux (Debian/Ubuntu)** | `amnishield_${{ steps.version.outputs.VERSION }}_amd64.deb` | Debian/Ubuntu `.deb` installer package |
-            | **Linux (Portable)** | `AmniShield-Linux-${{ steps.version.outputs.TAG }}-x64.zip` | Linux portable bundle |
-            | **Windows (Installer)** | `Amnishield-Setup-*.exe` | Windows Installer |
-            | **Windows (Portable)** | `AmniShield-Windows-${{ steps.version.outputs.TAG }}-x64.zip` | Windows portable version |
+            | **Linux (Debian/Ubuntu)** | `AmniShield-Linux-${{ steps.version.outputs.TAG }}-x64.deb` | Debian/Ubuntu `.deb` installer package |
+            | **Linux (Portable)** | `AmniShield-Linux-${{ steps.version.outputs.TAG }}-x64-Portable.zip` | Linux portable bundle |
+            | **Windows (Installer)** | `AmniShield-Windows-${{ steps.version.outputs.TAG }}-x64-Setup.exe` | Windows Installer |
+            | **Windows (Portable)** | `AmniShield-Windows-${{ steps.version.outputs.TAG }}-x64-Portable.zip` | Windows portable version |
             | **macOS** | `AmniShield-macOS-${{ steps.version.outputs.TAG }}-x64.zip` | macOS App bundle |
             | **Checksums** | `SHA256SUMS.txt` | SHA-256 verification checksums |
 

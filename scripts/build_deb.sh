@@ -155,7 +155,7 @@ EOF
 chmod 0755 "${STAGE_DIR}/DEBIAN/postrm"
 
 mkdir -p "${OUTPUT_DIR}"
-DEB_PATH="${OUTPUT_DIR}/amnishield_${VERSION}_amd64.deb"
+DEB_PATH="${OUTPUT_DIR}/AmniShield-Linux-v${VERSION}-x64.deb"
 
 dpkg-deb --root-owner-group --build "${STAGE_DIR}" "${DEB_PATH}"
 
